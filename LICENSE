@@ -1,0 +1,78 @@
+마지막 번역가 (The Last Translator)
+Copyright (c) 2026 Zindda_ (github.com/zindalredda)
+
+이 저장소는 두 가지 라이선스를 씁니다.
+This repository is under two licenses.
+
+──────────────────────────────────────────────
+1. 코드 / Code — MIT License
+──────────────────────────────────────────────
+
+적용 범위 / Applies to:
+  - Assets/_Project/Scripts/   (C# 스크립트 / C# scripts)
+  - Assets/_Project/Shaders/   (셰이더 / shaders)
+  - Assets/_Project/Tests/     (테스트 / tests)
+  - Tools/                     (그림·소리 생성 스크립트 / art & audio generator scripts)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+──────────────────────────────────────────────
+2. 게임 콘텐츠 / Game content — All Rights Reserved
+──────────────────────────────────────────────
+
+적용 범위 / Applies to:
+  위 1에 들지 않는 이 저장소의 모든 창작물. 특히
+  Everything in this repository not covered by section 1, in particular:
+  - Assets/_Project/Ink/       (시나리오·대사 / story and dialogue)
+  - Assets/_Project/Art/       (배경, 공명어 문양, 효과, 아이콘 / backgrounds, glyphs, effects, icon)
+  - Assets/_Project/Audio/     (음악·효과음 / music and sound)
+  - Assets/_Project/ScriptableObjects/ (퍼즐 데이터 / puzzle data)
+  - Review/, README.md의 설정·이야기 내용 / setting and story text
+  - 등장인물, 세계관, 공명어 체계 / characters, world, and the resonance-language system
+  - Releases에 올린 빌드 / builds published in Releases
+
+이 콘텐츠는 저작권자가 모든 권리를 가집니다. 저장소를 보고 개인적으로
+게임을 내려받아 플레이하는 것은 허용합니다. 그 밖의 복제, 수정, 배포,
+상업적 이용은 저작권자의 서면 허락이 있어야 합니다.
+
+All rights reserved. You may view this repository and download the released
+builds to play them for personal use. Any other copying, modification,
+redistribution, or commercial use requires prior written permission from the
+copyright holder.
+
+──────────────────────────────────────────────
+3. 제3자 자료 / Third-party material
+──────────────────────────────────────────────
+
+다음은 위 라이선스에 들지 않고 각자의 라이선스를 따릅니다.
+The following are not covered above and remain under their own licenses.
+
+  - Assets/TextMesh Pro/ — Unity Technologies (Unity Companion License).
+    LiberationSans 폰트는 SIL Open Font License
+    (Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt).
+  - Assets/Settings/, Assets/Welcome/, Assets/Scenes/SampleScene.unity —
+    Unity 프로젝트 템플릿 / Unity project template.
+  - Assets/_Project/Art/Fonts/Prototype_MalgunGothic_DoNotShip.ttf
+    및 그것으로 만든 UI Font SDF.asset / and the UI Font SDF.asset generated from it —
+    Microsoft의 맑은 고딕(Malgun Gothic). 개발 중 임시로 쓰는 폰트이며
+    이 라이선스로 어떤 권리도 주지 않습니다. 재배포 금지.
+    Microsoft's Malgun Gothic, a temporary development font. No rights are
+    granted for it here; do not redistribute.
+  - Ink Unity 통합 패키지(Packages/manifest.json으로 받음) / Ink Unity integration,
+    fetched via Packages/manifest.json — inkle Ltd., MIT License.
