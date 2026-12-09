@@ -44,6 +44,9 @@ namespace LastTranslator.Puzzle
         readonly List<CoreGlyph> _selected = new List<CoreGlyph>();
         PuzzleDefinition _def;
         Utterance _shown; // 지금 문양으로 그려진 울림
+        Utterance _shownA; // A·B 퍼즐이면 A 울림 (_shown은 B)
+        /// <summary>A·B 퍼즐이면 A 울림 (도감에 B와 함께 보인다). 아니면 null.</summary>
+        public Utterance ShownA => _shownA;
 
         // 리듬 퍼즐
         static readonly string[] Rhythms = { "없음", "한 번", "두 번 길게", "세 번 짧게" };
@@ -90,12 +93,14 @@ namespace LastTranslator.Puzzle
             _selected.Clear();
             _shown = def.kind == PuzzleKind.Compose ? null : def.utterance;
 
-            titleText.text = $"{def.id} · {KindLabel(def.kind)}";
+            titleText.text = KindLabel(def.kind) +
+                             (Debug.isDebugBuild ? $"  <size=70%><color=#6B757F>{def.id}</color></size>" : "");
             AudioDirector.Play("puzzle_open", 0.8f);
             feedbackText.text = "";
             promptText.text = Game.Platform.Keys(def.prompt);
             bool paired = def.paired && def.kind == PuzzleKind.Decode;
-            if (paired) _shown = def.utteranceB; // 도감에는 새로 배우는 쪽(B)을 견줘 보인다
+            _shownA = paired ? def.utterance : null;
+            if (paired) _shown = def.utteranceB; // 도감에는 A와 B를 함께 견줘 보인다 (노트는 B 기준)
             if (glyphView != null)
             {
                 Pair(paired);
@@ -173,6 +178,75 @@ namespace LastTranslator.Puzzle
 
             if (!string.IsNullOrEmpty(def.giveUpLabel))
                 Spawn(def.giveUpLabel, () => Finish(def.giveUpResult));
+            ArrangeOptions();
+        }
+
+        // ── 버튼 배치 ─────────────────────────────
+        const float PhoneButtonHeight = 88f, PhoneButtonMinHeight = 72f, PhoneButtonGap = 10f;
+        const float PcButtonHeight = 58f, PcButtonMinHeight = 50f, PcButtonGap = 12f; // PC는 장면의 버튼 높이·간격과 같다
+        const int MaxColumns = 4;
+
+        /// <summary>
+        /// 세로 한 줄에 다 넣으면 버튼이 납작해질 때(폰은 늘, PC는 버튼이 많을 때: p08 여섯 개, p12 열다섯 개)
+        /// 버튼 수에 맞춰 열을 늘려 버튼 높이를 지킨다. 가장 긴 글이 두 줄 안에 들어가는 폭보다 좁아지는 열 수는 쓰지 않는다.
+        /// PC에서 한 줄에 다 들어가면 장면의 세로 줄 그대로 둔다.
+        /// </summary>
+        void ArrangeOptions()
+        {
+            var column = optionContainer.GetComponent<VerticalLayoutGroup>();
+            bool phone = LastTranslator.UI.UiScale.Compact;
+            float prefH = phone ? PhoneButtonHeight : PcButtonHeight;
+            float minH = phone ? PhoneButtonMinHeight : PcButtonMinHeight;
+            float gap = phone ? PhoneButtonGap : PcButtonGap;
+            if (column != null) column.enabled = true;
+            if (_spawned.Count == 0) return;
+
+            var container = (RectTransform)optionContainer;
+            var area = container.rect;
+            // 안내문이 길어 세 줄이 되면 버튼을 그 아래에서 시작한다
+            float top = 0f;
+            if (promptText != null && !string.IsNullOrEmpty(promptText.text))
+            {
+                var prt = promptText.rectTransform;
+                var corners = new Vector3[4];
+                prt.GetWorldCorners(corners);
+                float promptTop = container.InverseTransformPoint(corners[1]).y;
+                float promptBottom = promptTop - promptText.GetPreferredValues(promptText.text, prt.rect.width, 0f).y;
+                top = Mathf.Max(0f, area.yMax - (promptBottom - 8f));
+            }
+            float height = area.height - top;
+            int count = _spawned.Count;
+            if (!phone && top <= 0f && count * prefH + (count - 1) * gap <= height) return; // 한 줄에 다 들어간다
+            if (column != null) column.enabled = false;
+            float font = optionTemplate.GetComponentInChildren<TMP_Text>().fontSize;
+            int longest = 0;
+            foreach (var b in _spawned) longest = Mathf.Max(longest, b.GetComponentInChildren<TMP_Text>().text.Length);
+            float needWidth = Mathf.Min(area.width, longest * font * 0.5f + 40f); // 두 줄로 접으면 들어가는 폭
+
+            int n = _spawned.Count, cols = 1;
+            float cellW = area.width, cellH = prefH;
+            for (int c = 1; c <= MaxColumns; c++)
+            {
+                float w = (area.width - (c - 1) * gap) / c;
+                if (c > 1 && w < needWidth) break;
+                int rows = (n + c - 1) / c;
+                cols = c;
+                cellW = w;
+                cellH = Mathf.Min(prefH, (height - (rows - 1) * gap) / rows);
+                if (cellH >= minH) break;
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                var rt = (RectTransform)_spawned[i].transform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
+                rt.sizeDelta = new Vector2(cellW, cellH);
+                rt.anchoredPosition = new Vector2((i % cols) * (cellW + gap), -top - (i / cols) * (cellH + gap));
+                var label = _spawned[i].GetComponentInChildren<TMP_Text>();
+                label.enableAutoSizing = true; // 긴 해석문은 칸 안에 들어가게 글자를 줄인다
+                label.fontSizeMax = font;
+                label.fontSizeMin = 18f;
+            }
         }
 
         /// <summary>A·B 퍼즐이면 문양 둘을 작게 나란히, 아니면 첫 문양만 원래 크기로.</summary>
@@ -380,6 +454,6 @@ namespace LastTranslator.Puzzle
         }
 
         static string KindLabel(PuzzleKind k) =>
-            k == PuzzleKind.Decode ? "해독" : k == PuzzleKind.Compose ? "조립" : "리듬";
+            k == PuzzleKind.Decode ? "울림 해독" : k == PuzzleKind.Compose ? "울림 조립" : "등대 리듬";
     }
 }

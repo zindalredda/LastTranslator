@@ -63,7 +63,7 @@ namespace LastTranslator.Game
             runner.TitleRequested += _ => _titlePending = true;
             runner.StoryEnded += OnEnded;
             puzzle.Completed += runner.CompletePuzzle;
-            puzzle.LexiconRequested += u => { if (menus != null) menus.OpenLexiconOverPuzzle(u); };
+            puzzle.LexiconRequested += u => { if (menus != null) menus.OpenLexiconOverPuzzle(u, puzzle.ShownA); };
             runner.WordsLearned += n => { if (menus != null) menus.Toast($"공명어 도감에 새 어휘 {n}개가 기록되었다."); };
             puzzle.Learned += n => { if (menus != null) menus.Toast($"공명어 도감에 새 어휘 {n}개가 기록되었다."); };
             advanceButton.onClick.AddListener(Advance);

@@ -23,6 +23,7 @@ VAR truth_report = ""     // "truth" / "hope" / "withhold"
 VAR dohyun_knows = false
 VAR father_call_4 = ""    // "as_child" / "as_adult"
 VAR played_recording = false
+VAR lonely_reply = ""     // 퍼즐 12 뒤 에코에게 한 대답: "here" / "beside" / "me" / "you"
 
 
 // ─────────────────────────────────────────────
@@ -32,21 +33,25 @@ VAR played_recording = false
 ~ chapter = 4
 # scene: black
 (열흘 뒤.)
+(열흘 동안 접속은 하루 30분씩 이어졌다. 코러스는 같은 세기로 울기를 멈추지 않았고, 수평선의 군함은 하루에 한 척씩 늘었다.)
 { jian_name_asked && not jian_named:
     (제어실. 지안의 책상이 비어 있다. 모니터에 포스트잇 한 장.) # scene: control_room
     "커피 타 놨어요." # speaker: 메모
     (컵은 아직 따뜻하다. 지안은 보이지 않는다.)
+    (그 밤 이후로 지안은 접속 시간에만 제어실에 있다. 끝나면 커피만 남기고 먼저 자리를 뜬다.)
 }
 (숙소 욕실. 해원이 거울 앞에서 이를 닦는다.) # scene: quarters_bath
 (거울 속 해원이 반 박자 늦게 움직인다.) # fx: mirror_delay
 "…" # speaker: 해원
 (칫솔을 멈춘다. 거울 속 해원은 한 번 더 움직이고 나서 멈춘다.)
+(거울이 늦는 게 아니다. 내가 내 몸보다 반 박자 늦게, 어딘가 다른 곳에 걸쳐 있는 거다.)
 * [거울을 보며 이름을 말한다]
     ~ mirror_name = true
     ~ add_capped(anchor, 1, ANCHOR_MAX)
     ~ add_capped(resonance, -1, RESONANCE_MAX)
     "윤해원." # speaker: 해원
     (거울 속 입이 같은 박자로 움직인다. 지연이 잠시 사라진다.) # fx: mirror_sync
+    (이름을 부르니 흩어져 있던 내가 한 점으로 돌아온다. 공명어로는 보낼 수 없는 말이, 나를 여기 붙잡는다.)
 * [그냥 나간다]
     (문을 닫는 순간, 거울 속 해원이 아직 문 쪽을 보고 있다.) # fx: mirror_linger
 - -> ch4_decision
@@ -72,9 +77,12 @@ VAR played_recording = false
 "그들이 왜 왔는지 아직 몰라요. 알려면 더 깊이 들어가야 해요. 60분." # speaker: 해원
 (제어실 문간에서 지안이 들어선다.)
 "안 돼요. 정우 박사님이 마지막에 90분이었어요." # speaker: 지안
+"정우 박사님은 한 번에 60분, 90분씩 들어가고도 다섯 주가 걸렸어요. 해원 씨는 30분씩 들어가서 3주 만에 그 표의 절반을 넘었고요. 해원 씨는 너무 잘 들어요. 그게 문제예요." # speaker: 지안
+"정우 박사님이 제일 먼저 잊은 게 뭔지 알아요? 커피 취향이었어요. 그래서 제가 해원 씨한테 자꾸 커피를 묻는 거예요." # speaker: 지안
 "…지안 씨가 판단하세요. 저는 결과가 필요합니다." # speaker: 도현
 (지안이 한참 해원을 본다.)
 "조건이 있어요. 제가 이름을 부르면 돌아와요. 아프다는 거 알아요. 그래도 그게 제일 확실한 줄이에요." # speaker: 지안
+"정우 박사님 이름도 불렀어요. 마지막 날, 백 번쯤. 그땐 너무 늦게 불렀어요." # speaker: 지안
 (접속은 내일 아침이다.)
 * [의료동 7호실에 들른다]
     -> ch4_recording
@@ -90,6 +98,7 @@ VAR played_recording = false
 # scene: ward_7
 ~ jungwoo_visits = jungwoo_visits + 1
 (의료동 7호실. 유리창에 정우가 남긴 문양이 아직 흐릿하게 남아 있다. 있음과 모임, 그리고 그 옆의 새 획.)
+(정우 박사님에게는 전화할 사람이 없었다. 매일 이름을 불러 줄 사람도. 붙잡아 줄 사람 없이, 혼자 내려간 거다.)
 { not jungwoo_recording:
     -> p10
 }
@@ -133,6 +142,7 @@ VAR played_recording = false
 (수없이 많은 빛 사이로 떨어진다.) # scene: chorus_memory
 (에코의 목소리가 처음으로 거의 하나의 목소리로 들린다. 돌아옴의 흐름.) # sfx: echo_single_voice
 "여기가 기억하는 것을 곁에 보인다." # speaker: 에코 # learn: Know Here Return / Give Near Approach
+(앎에 돌아옴, 기억이다. 그리고 줌이 곁으로 다가온다. 자기들의 기억을 보여 주겠다는 거다.)
 
 (기억 1. 많은 여기. 수많은 빛이 제각기 다른 색과 리듬으로 노래한다.) # fx: memory_many
 "…따로였어. 원래는." # speaker: 해원
@@ -141,6 +151,8 @@ VAR played_recording = false
 "서로를 이해하지 못해서 아팠던 거야. 외로워서." # speaker: 해원
 
 (기억 3. 하나 됨. 모든 빛이 한 점으로 모여 하나의 큰 빛이 된다.) # fx: intensity4_shake
+(빛 속으로 끌려 들어간다. 따뜻하다. 여기서는 아무도 오해받지 않는다. 설명하지 않아도 마음이 그대로 닿는다.)
+(여기라면 아빠가 나를 못 알아봐도 아프지 않을 것이다. …평생 바란 게 이거였나.)
 // 퍼즐 11. 하나 됨: [끝남] + [모임] 겹침, 모두, 돌아옴, 세기 4
 (두 핵이 한 원 안에 겹쳐 있다. 바깥 고리가 넷이다.) # puzzle: p11
 { not in_game():
@@ -159,12 +171,14 @@ VAR played_recording = false
 
 (기억 4. 고요. 큰 빛이 같은 노래만 반복하고, 가장자리부터 꺼져 간다. 생겨남과 고요의 겹침, 모두, 머무름.) # fx: memory_fade
 "아무것도 새로 생기지 않아. 그래서 꺼지는 거야." # speaker: 해원 # learn: Arise Silence All Stay
-(2장에서 본 환상이 완전한 모습으로 펼쳐진다. 가장자리의 빛이 하나씩 꺼진다.) # fx: vision_full
+(오해가 없으니 새로 할 말도 없다. 그 따뜻함의 값이 이거였다.)
+(어두운 바다 위의 빛 무리가 끝까지 펼쳐진다. 가장자리의 빛이 하나씩 꺼진다.) # fx: vision_full
 (꺼지지 않으려는 듯, 몇몇 빛이 바깥을 향해 길게 뻗는다. 그 끝에 지구가 있다.)
 (채움의 울림이 모두에게, 머무름으로, 낮게 깔린다.)
 "모두가 지금 주린다." # speaker: 에코 # learn: Fill All Stay
+(채움은 먹음이고 배고픔이고 결핍이다. 모두가 지금, 무언가에 굶주려 있다.)
 "다름을 구해 저기로 왔다." # speaker: 에코 # learn: Seek Different There Approach
-"호기심… 아니, 구조 요청이야. 2장의 그 말. '끝이 모두에게 다가온다. 아프다.' 그건 위협이 아니었어." # speaker: 해원
+"호기심… 아니, 구조 요청이야. 협상 날의 그 말. '끝이 모두에게 다가온다. 아프다.' 그건 위협이 아니었어." # speaker: 해원
 -> ch4_lonely
 
 
@@ -182,6 +196,7 @@ VAR played_recording = false
 (흩어짐과 고요, 여기, 결: 열림. 이어서 해원이 기억 안에서 중얼거린 인간의 단어가 소리 그대로 섞여 울린다.) # sfx: echo_question_lonely
 "외로움, 그것은 어떤 무게인가?" # speaker: 에코
 "…공명어에는 외로움이 없어." # speaker: 해원
+(떨어져 있는데 아무것도 닿지 않는 마음. 하나가 된 저들에게는 그걸 부를 말이 없다. 내가 핵을 골라 새 말을 만들어 줘야 한다. 정답은 없다.)
 
 // 퍼즐 12. 외로움 만들기 (역번역). 정답 없음. 보낸 조합이 코러스의 새 단어가 된다.
 (핵 조각으로 울림을 조립해 에코에게 보낸다. 무엇이든 문법 안이면 된다.) # puzzle: p12
@@ -213,13 +228,18 @@ VAR played_recording = false
 "여기… 이 여기는, 다른 여기와 다르고 싶다." # speaker: 에코
 // 공명도 8 이상이면 해원의 선택지에서 주어가 빠진다
 * {resonance >= 8} [여기도 그렇다.]
+    ~ lonely_reply = "here"
     "여기도 그렇다." # speaker: 해원
+    (나도, 라고 하려던 말이 '여기'가 되어 나왔다.)
 * {resonance >= 8} [곁은 이미 다르다.]
+    ~ lonely_reply = "beside"
     "곁은 이미 다르다." # speaker: 해원
     (말해 놓고, 무엇이 이상한지 한참 뒤에야 안다.)
 * {resonance < 8} [나도 그래.]
+    ~ lonely_reply = "me"
     "나도 그래." # speaker: 해원
 * {resonance < 8} [넌 이미 달라.]
+    ~ lonely_reply = "you"
     "넌 이미 달라." # speaker: 해원
 - -> overstay
 
@@ -251,7 +271,7 @@ VAR played_recording = false
 * [진실 그대로]
     ~ truth_report = "truth"
     ~ dohyun_knows = true
-    "그들은 꺼져 가고 있어요. 고통을 피하려고 하나가 됐고, 그래서 죽어 가요. 2장의 그 말은 도와달라는 거였어요." # speaker: 해원
+    "그들은 꺼져 가고 있어요. 고통을 피하려고 하나가 됐고, 그래서 죽어 가요. 첫 협상 날 그 말은 도와달라는 거였어요." # speaker: 해원
     "약해지고 있다는 뜻이군요." # speaker: 한 소령
     (화면 속 위원회 강경파가 술렁인다.)
     (회의가 끝나고, 도현이 따로 남는다.)
@@ -287,6 +307,9 @@ VAR played_recording = false
     ~ add_capped(anchor, 1, ANCHOR_MAX)
     "응, 보여 아빠. 두 번은?" # speaker: 해원
     "두 번 길게는… 여기 있다는 거야. 아빠 여기 있다고. 바다에서도 보이게." # speaker: 아버지
+    "엄마가 없어도, 아빠가 말을 잘 못해도. 불은 매일 밤 켜 줄게." # speaker: 아버지
+    (일곱 살. 엄마가 떠난 해다. 아빠는 그해 겨울 내내 등대에서 내려오지 않았고, 나는 관사 창가에서 불빛만 셌다.)
+    (아빠는 말 대신 불을 켰다. 매일 밤. 나는 그걸 대화라고 생각하지 않았다.)
     (통화가 끝난 뒤, 해원이 창밖을 본다. 코러스의 빛이 세 번 깜빡인다.) # fx: chorus_flash_3
     "…괜찮다는 거야." # speaker: 해원
     (정우가 유리창을 세 번 두드리던 장면이 짧게 겹쳐진다.) # fx: flashback_glass_tap
@@ -294,6 +317,7 @@ VAR played_recording = false
     ~ father_call_4 = "as_adult"
     "아빠, 저 다 컸어요. 서른넷이에요." # speaker: 해원
     "…우리 해원이는 일곱 살인데." # speaker: 아버지
+    (서른넷의 나는 아직 아빠에게 화가 나 있다. 그 화를 받아 줄 사람이, 이제 없다.)
     (웃음이 사라진다. 아버지가 화면 밖을 본다. 통화가 끊긴다.) # sfx: call_end
 -
 (화면 구석의 물결이 조금 잔잔해진다.) # fx: anchor_ripple_calm
@@ -310,7 +334,14 @@ VAR played_recording = false
 - ego() >= 13:
     "60분 버티고 커피 생각나는 사람은 해원 씨밖에 없을 거예요." # speaker: 지안
 - ego() >= 8:
-    "기억 안에서 '여기도 그렇다'고 했어요. 저는 그 말이 무서웠어요." # speaker: 지안
+    { lonely_reply:
+    - "here":
+        "기억 안에서 '여기도 그렇다'고 했어요. '나도'가 아니라요. 저는 그 말이 무서웠어요." # speaker: 지안
+    - "beside":
+        "기억 안에서 에코한테 '곁은 이미 다르다'고 했어요. '너'가 아니라 '곁'이라고요. 저는 그 말이 무서웠어요." # speaker: 지안
+    - else:
+        "기억 안에서 에코한테 대답하는 거 들었어요. 말은 해원 씨 말인데, 목소리 높이가 에코랑 똑같았어요. 저는 그게 무서웠어요." # speaker: 지안
+    }
 - jian_named:
     "전에 이름 불러 줬던 거 기억해요? 그거 아직 유효해요. 제가 부르면 돌아와요." # speaker: 지안
 - else:
@@ -319,8 +350,12 @@ VAR played_recording = false
 -> ch4_diary
 
 = ch4_jian_name
+{ jian_name_asked:
+    "…한 번만 더 물어볼게요. 해원 씨, 제 이름 기억나요?" # speaker: 지안
+- else:
+    "…해원 씨. 제 이름 기억나요? 한번 불러 줄래요?" # speaker: 지안
+}
 ~ jian_name_asked = true
-"…해원 씨. 제 이름 기억나요? 한번 불러 줄래요?" # speaker: 지안
 (입력창에 커서만 깜빡인다.) # input: jian_name
 { not in_game():
     -> inky_name_input ->
@@ -349,6 +384,12 @@ VAR played_recording = false
     "외로움에게 울림을 주었다. 이름은 아프다고 했는데, 이건 아프지 않았으면 좋겠다." # speaker: 일기
 - else:
     "외로움이 무엇이냐는 질문에 대답하지 못했다. 나도 모르니까." # speaker: 일기
+}
+(등대 기억을 떠올려 본다. 밤, 등대 위에 아이가 있었다. 불이 세 번 깜빡였다.)
+{ resonance >= 8:
+    (…그 아이가 나였다는 게, 한 박자 늦게 떠오른다. 정우 박사님의 표, 다섯째 칸.)
+- else:
+    (그 아이는 나였다. 아직은 바로 떠오른다.)
 }
 (해원이 손을 들어 본다. 화면 속 손이 따라오기 전에, 빛의 잔상이 먼저 움직인다.) # fx: hand_delay_10f
 (정우가 허공에 남기던 잔상과 같은 색이다.)

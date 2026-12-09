@@ -117,10 +117,44 @@ namespace LastTranslator.Save
         {
             AudioListener.volume = Volume;
 #if !UNITY_EDITOR && (UNITY_STANDALONE)
-            bool full = Get(Key.Screen) == 0;
-            if (Screen.fullScreen != full)
-                Screen.fullScreenMode = full ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+            ApplyScreen(Get(Key.Screen) == 0);
 #endif
         }
+
+#if !UNITY_EDITOR && (UNITY_STANDALONE)
+        /// <summary>
+        /// 전체 화면은 늘 모니터의 원래 해상도로 그린다.
+        /// Unity는 마지막 창 크기(예: 1600×900)를 기억했다가 전체 화면에서도 그 해상도로 그린 뒤 모니터에 맞춰 늘리는데,
+        /// 그러면 글자와 그림이 전부 뿌옇게 보인다. 모드만 바꾸지 말고 해상도까지 맞춘다.
+        /// 창 모드로 바꿀 때는 모니터의 4/5쯤 되는 16:9 창으로 연다 (이미 창 모드면 크기는 건드리지 않는다).
+        /// </summary>
+        static void ApplyScreen(bool full)
+        {
+            var display = Screen.mainWindowDisplayInfo;
+            int dw = display.width, dh = display.height;
+            if (dw <= 0 || dh <= 0)
+            {
+                dw = Screen.currentResolution.width;
+                dh = Screen.currentResolution.height;
+            }
+
+            if (full)
+            {
+                if (Screen.fullScreenMode != FullScreenMode.FullScreenWindow || Screen.width != dw || Screen.height != dh)
+                    Screen.SetResolution(dw, dh, FullScreenMode.FullScreenWindow);
+            }
+            else if (Screen.fullScreenMode != FullScreenMode.Windowed)
+            {
+                int w = Mathf.Min(1920, Mathf.RoundToInt(dw * 0.8f));
+                int h = Mathf.RoundToInt(w * 9f / 16f);
+                if (h > dh * 0.85f)
+                {
+                    h = Mathf.RoundToInt(dh * 0.8f);
+                    w = Mathf.RoundToInt(h * 16f / 9f);
+                }
+                Screen.SetResolution(w, h, FullScreenMode.Windowed);
+            }
+        }
+#endif
     }
 }

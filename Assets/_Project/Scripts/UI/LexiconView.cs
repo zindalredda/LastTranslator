@@ -58,7 +58,16 @@ namespace LastTranslator.UI
         readonly List<LexiconEntry> _entryData = new List<LexiconEntry>();
         Utterance _note = new Utterance();
         Utterance _current;
+        Utterance _currentA; // A·B 퍼즐이면 A 울림 (_current는 B)
         Action _onBack;
+
+        // A·B 퍼즐: "지금 울림" 칸을 하나 더 복제해 셋(노트 · A · B)을 나란히 놓는다
+        GameObject _currentRootA;
+        GlyphView _currentGlyphA;
+        TMP_Text _currentLabel, _currentLabelA;
+        bool _layoutSaved;
+        Vector2 _glyphPos0, _glyphSize0, _curPos0, _curSize0;
+        const float PairGlyphSize = 214f, PairGlyphStep = 238f, PairGlyphDrop = 24f; // 작아진 만큼 내려 '비우기' 버튼과 띄운다
         LexiconSection _section = LexiconSection.Core;
         LexiconEntry _selected;
 
@@ -84,17 +93,17 @@ namespace LastTranslator.UI
         }
 
         /// <summary>fromPuzzle이면 퍼즐 위에 겹쳐 열린다. 닫으면 퍼즐로 돌아간다. 마지막에 보던 탭을 기억한다.</summary>
-        public void Show(Action onBack, bool fromPuzzle = false, Utterance current = null)
+        /// <param name="current">지금 울림 (A·B 퍼즐이면 B)</param>
+        /// <param name="currentA">A·B 퍼즐의 A 울림. 주면 노트 · A · B 셋을 나란히 보인다</param>
+        public void Show(Action onBack, bool fromPuzzle = false, Utterance current = null, Utterance currentA = null)
         {
             bool compare = current != null && currentGlyph != null;
+            bool pair = compare && currentA != null && currentRoot != null;
             if (currentRoot != null) currentRoot.SetActive(compare);
-            // 지금 울림이 있으면 노트 문양을 왼쪽으로 비켜 나란히 놓는다
-            if (glyph != null)
-            {
-                var rt = (RectTransform)glyph.transform;
-                rt.anchoredPosition = new Vector2(compare ? -175f : 0f, rt.anchoredPosition.y);
-            }
+            LayoutCompare(compare, pair);
             if (current != null && currentGlyph != null) currentGlyph.Show(current);
+            if (pair && _currentGlyphA != null) _currentGlyphA.Show(currentA);
+            _currentA = pair ? currentA : null;
             if (current != _current)
             {
                 _note = new Utterance(); // 다른 퍼즐이면 노트를 비운다
@@ -115,6 +124,66 @@ namespace LastTranslator.UI
             Select(_section);
             RefreshNote();
             if (_coachAt >= 0) ShowCoach();
+        }
+
+        /// <summary>
+        /// 노트 문양과 지금 울림의 자리. 비교 없음: 노트만 가운데 / 하나: 노트 · 지금 울림 /
+        /// A·B: 조금 작게 노트 · A · B.
+        /// </summary>
+        void LayoutCompare(bool compare, bool pair)
+        {
+            if (glyph == null) return;
+            var g = (RectTransform)glyph.transform;
+            var c = currentRoot != null ? (RectTransform)currentRoot.transform : null;
+            if (!_layoutSaved)
+            {
+                _layoutSaved = true;
+                _glyphPos0 = g.anchoredPosition;
+                _glyphSize0 = g.sizeDelta;
+                if (c != null)
+                {
+                    _curPos0 = c.anchoredPosition;
+                    _curSize0 = c.sizeDelta;
+                    _currentLabel = FindLabel(c);
+                }
+            }
+            if (pair && _currentRootA == null)
+            {
+                _currentRootA = Instantiate(currentRoot, currentRoot.transform.parent);
+                _currentRootA.name = "CurrentA";
+                _currentGlyphA = _currentRootA.GetComponentInChildren<GlyphView>(true);
+                _currentLabelA = FindLabel(_currentRootA.transform);
+            }
+            if (_currentRootA != null) _currentRootA.SetActive(pair);
+
+            if (pair)
+            {
+                var size = new Vector2(PairGlyphSize, PairGlyphSize);
+                g.sizeDelta = size;
+                g.anchoredPosition = new Vector2(-PairGlyphStep, _glyphPos0.y - PairGlyphDrop);
+                var a = (RectTransform)_currentRootA.transform;
+                a.sizeDelta = c.sizeDelta = size;
+                a.anchoredPosition = new Vector2(0f, _curPos0.y - PairGlyphDrop);
+                c.anchoredPosition = new Vector2(PairGlyphStep, _curPos0.y - PairGlyphDrop);
+                if (_currentLabelA != null) _currentLabelA.text = "지금 울림 A";
+                if (_currentLabel != null) _currentLabel.text = "지금 울림 B";
+                return;
+            }
+            g.sizeDelta = _glyphSize0;
+            // 지금 울림이 있으면 노트 문양을 왼쪽으로 비켜 나란히 놓는다
+            g.anchoredPosition = new Vector2(compare ? -175f : 0f, _glyphPos0.y);
+            if (c != null)
+            {
+                c.sizeDelta = _curSize0;
+                c.anchoredPosition = _curPos0;
+            }
+            if (_currentLabel != null) _currentLabel.text = "지금 울림";
+        }
+
+        static TMP_Text FindLabel(Transform root)
+        {
+            var t = root.Find("Label");
+            return t != null ? t.GetComponent<TMP_Text>() : null;
         }
 
         // ── 첫 퍼즐 안내 ─────────────────────────────
@@ -365,8 +434,9 @@ namespace LastTranslator.UI
                     ? "<color=#5A646E>도감에서 칸을 고르면 여기에 겹쳐진다.</color>"
                     : "<color=#E8C15A>직역</color>  " + Lexicon.Reading(_note);
             if (noteMatch != null)
-                noteMatch.text = _current != null && !empty && SameShape(_note, _current)
-                    ? "지금 울림과 모양이 같다"
+                noteMatch.text = _current == null || empty ? ""
+                    : _currentA != null && SameShape(_note, _currentA) ? "지금 울림 A와 모양이 같다"
+                    : SameShape(_note, _current) ? (_currentA != null ? "지금 울림 B와 모양이 같다" : "지금 울림과 모양이 같다")
                     : "";
         }
 

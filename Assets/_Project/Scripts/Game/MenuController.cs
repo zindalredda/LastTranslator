@@ -28,6 +28,7 @@ namespace LastTranslator.Game
         [SerializeField] Button titleEndings;  // 엔딩 기록
         [SerializeField] Button titleLexicon;  // 공명어 도감
         [SerializeField] Button titlePeople;   // 인물 기록
+        [SerializeField] Button titleArchive;  // 설정 자료집 (100% 클리어 뒤)
         [SerializeField] TMP_Text titleNote;   // 회차 기록 한 줄
 
         [Header("일시정지")]
@@ -47,15 +48,18 @@ namespace LastTranslator.Game
         [SerializeField] EndingsView endings;
         [SerializeField] LexiconView lexicon;
         [SerializeField] PeopleView people;
+        [SerializeField] ArchiveView archive;
         [SerializeField] TMP_Text toast;
 
         Coroutine _toast;
+        GameObject _titleBackdrop;
         bool _lexiconOverPuzzle;
         int _lexiconClosedFrame = -1;
 
         /// <summary>메뉴 화면이 하나라도 열려 있으면 이야기 진행 입력을 막는다.</summary>
         public bool IsOpen => titlePanel.activeSelf || pausePanel.activeSelf || slots.IsOpen || settings.IsOpen
-                              || endings.IsOpen || lexicon.IsOpen || (people != null && people.IsOpen);
+                              || endings.IsOpen || lexicon.IsOpen || (people != null && people.IsOpen)
+                              || (archive != null && archive.IsOpen);
 
         void Awake()
         {
@@ -69,10 +73,12 @@ namespace LastTranslator.Game
             titleEndings.onClick.AddListener(() => { HideAll(); endings.Show(ShowTitle); });
             titleLexicon.onClick.AddListener(() => { HideAll(); lexicon.Show(ShowTitle); });
             if (titlePeople != null) titlePeople.onClick.AddListener(() => { HideAll(); people.Show(ShowTitle); });
+            if (titleArchive != null) titleArchive.onClick.AddListener(OpenArchive);
 
             pauseResume.onClick.AddListener(Resume);
             if (hudMenuButton != null) hudMenuButton.onClick.AddListener(() => { if (!IsOpen && game.InGame) ShowPause(); });
             StripKeyHints();
+            BuildTitleBackdrop();
             pauseSave.onClick.AddListener(() => OpenSlots(SlotListView.Mode.Save, ShowPause));
             pauseLoad.onClick.AddListener(() => OpenSlots(SlotListView.Mode.Load, ShowPause));
             pauseSettings.onClick.AddListener(() => OpenSettings(ShowPause));
@@ -108,10 +114,45 @@ namespace LastTranslator.Game
             if (settings.IsOpen) settings.Back();
             else if (endings.IsOpen) endings.Back();
             else if (people != null && people.IsOpen) people.Back();
+            else if (archive != null && archive.IsOpen) archive.Back();
             else if (lexicon.IsOpen) lexicon.Back();
             else if (slots.IsOpen) slots.Back();
             else if (pausePanel.activeSelf) Resume();
             else if (!titlePanel.activeSelf && game.InGame) ShowPause();
+        }
+
+        /// <summary>
+        /// 시작 화면에서 설정·불러오기·기록을 열면 시작 화면 판이 꺼져서, 그 뒤로 지난 게임의 HUD와 대사 창이 비쳤다.
+        /// 시작 화면 배경을 본뜬 판을 메뉴 맨 아래에 깔고, 게임 밖에서 메뉴가 열려 있는 동안만 켠다.
+        /// </summary>
+        void BuildTitleBackdrop()
+        {
+            var src = titlePanel.GetComponent<Image>();
+            var go = new GameObject("TitleBackdrop", typeof(RectTransform), typeof(Image));
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(titlePanel.transform.parent, false);
+            rt.SetSiblingIndex(titlePanel.transform.GetSiblingIndex()); // 모든 메뉴 판보다 아래
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            var img = go.GetComponent<Image>();
+            if (src != null)
+            {
+                img.sprite = src.sprite;
+                img.color = src.color;
+                img.type = src.type;
+            }
+            var shade = titlePanel.transform.Find("Shade");
+            if (shade != null) Instantiate(shade.gameObject, rt, false).name = "Shade";
+            _titleBackdrop = go;
+            go.SetActive(false);
+        }
+
+        void LateUpdate()
+        {
+            if (_titleBackdrop == null) return;
+            bool show = !game.InGame && !titlePanel.activeSelf && IsOpen;
+            if (_titleBackdrop.activeSelf != show) _titleBackdrop.SetActive(show);
         }
 
         /// <summary>터치 기기면 장면에 박힌 "(Esc)" "(Tab)" 안내를 모두 뺀다 (꺼진 패널 포함).</summary>
@@ -140,8 +181,17 @@ namespace LastTranslator.Game
                 var parts = new System.Collections.Generic.List<string>();
                 if (seen > 0) parts.Add($"본 엔딩 {seen} / 5");
                 if (words > 0) parts.Add($"해독한 어휘 {words} / {Glyphs.Lexicon.All.Count}");
+                if (MetaProgress.IsComplete) parts.Add("<color=#E8C15A>100% 클리어</color>");
                 titleNote.text = string.Join("   ·   ", parts);
             }
+            if (titleArchive != null)
+            {
+                var label = titleArchive.GetComponentInChildren<TMP_Text>();
+                if (label != null)
+                    label.text = MetaProgress.IsComplete ? "설정 자료집" : "<color=#6B757F>설정 자료집  잠김</color>";
+            }
+            if (MetaProgress.TakeArchiveAnnouncement())
+                Toast("모든 엔딩을 보았습니다. 설정 자료집이 열렸습니다.");
         }
 
         void ShowPause()
@@ -166,6 +216,18 @@ namespace LastTranslator.Game
             endings.Hide();
             lexicon.Hide();
             if (people != null) people.Hide();
+            if (archive != null) archive.Hide();
+        }
+
+        void OpenArchive()
+        {
+            if (!MetaProgress.IsComplete)
+            {
+                Toast($"엔딩 다섯 개를 모두 보면 열립니다. (지금 {MetaProgress.Endings.Count} / 5)");
+                return;
+            }
+            HideAll();
+            archive.Show(ShowTitle);
         }
 
         void OpenSlots(SlotListView.Mode mode, System.Action back)
@@ -209,11 +271,11 @@ namespace LastTranslator.Game
         }
 
         /// <summary>퍼즐 중에 도감을 연다. 퍼즐은 그대로 두고 위에 겹친다.</summary>
-        public void OpenLexiconOverPuzzle(Core.Glyphs.Utterance current)
+        public void OpenLexiconOverPuzzle(Core.Glyphs.Utterance current, Core.Glyphs.Utterance currentA = null)
         {
             if (IsOpen || _lexiconClosedFrame == Time.frameCount) return;
             _lexiconOverPuzzle = true;
-            lexicon.Show(() => _lexiconOverPuzzle = false, fromPuzzle: true, current: current);
+            lexicon.Show(() => _lexiconOverPuzzle = false, fromPuzzle: true, current: current, currentA: currentA);
         }
 
         /// <summary>첫 퍼즐: 도감을 퍼즐 위에 열고 지금 울림의 층을 하나씩 짚어 준다.</summary>

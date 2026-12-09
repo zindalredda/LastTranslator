@@ -9,7 +9,7 @@ namespace LastTranslator.UI
     /// 오른쪽 위 게이지. 공명도와 신뢰만 보이고 자아는 숨긴다.
     /// 값이 바뀌면 그 줄이 잠깐 빛나며 커졌다 돌아온다 (오르면 금색, 내리면 붉은색).
     /// 숨은 닻은 숫자도 깜빡임도 없다.
-    /// showDebug를 켜면 닻과 자아, 구간도 보인다 (개발용).
+    /// showDebug를 켜면 닻과 자아, 구간도 보인다 (개발용: 에디터와 Development Build에서만).
     /// </summary>
     public sealed class HudView : MonoBehaviour
     {
@@ -95,7 +95,7 @@ namespace LastTranslator.UI
             string trustSize = trust > 0f ? $"<size={100 + 18 * trust:0}%>" : "";
             string text = $"공명도  {resSize}<color=#{resColor}>{s.Resonance}</color>{(res > 0f ? "</size>" : "")}\n" +
                           $"<color=#{trustColor}>신뢰  {trustSize}{s.Trust}{(trust > 0f ? "</size>" : "")}</color>";
-            if (showDebug)
+            if (showDebug && Debug.isDebugBuild)
                 text += $"\n<size=70%><color=#8A949E>닻 {s.Anchor} · 자아 {s.Ego} ({s.EgoBand})</color></size>";
             gaugeText.text = text;
             gaugeText.transform.localScale = _baseScale * (1f + 0.04f * Mathf.Max(res, trust));

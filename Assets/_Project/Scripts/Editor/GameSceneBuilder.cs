@@ -107,6 +107,8 @@ namespace LastTranslator.EditorTools
             scaler.referenceResolution = new Vector2(1920, 1080);
             // Expand: 1920×1080이 늘 다 보인다. 더 긴 폰(20:9)은 좌우, 태블릿(4:3·16:10)은 위아래가 넓어진다
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            // 폰처럼 실제 화면이 작으면 퍼즐 판만 키운다 (기본 UI는 PC와 같은 크기, CompactLayout은 퍼즐 판에만)
+            canvasGo.AddComponent<UiScale>();
             // 모든 UI는 Stage 아래에 둔다 (세기 4 진동 때 Stage를 흔듦)
             var stage = new GameObject("Stage", typeof(RectTransform)).GetComponent<RectTransform>();
             stage.SetParent(canvasGo.transform, false);
@@ -184,10 +186,18 @@ namespace LastTranslator.EditorTools
             // 왼쪽: 문양(GlyphView)과 그 아래 바이블 표기 / 오른쪽: 문제, 선택지, 피드백
             var puzzleBg = Panel("PuzzlePanel", canvas, new Color(Navy.r, Navy.g, Navy.b, 0.96f));
             Place(puzzleBg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 100), new Vector2(1440, 660));
+            // 폰: 퍼즐 판만 배치를 바꿔 키운다. 메뉴 버튼·HUD 아래에 두고 대사 창은 가린다
+            // (1280×720 기준으로 짠 배치를 UiScale 배율만큼 키운다: 1.5배면 1872×906)
+            var puzzleCompact = CompactPlace(puzzleBg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -69), new Vector2(1248, 604));
+            puzzleCompact.zoom = true;
+            puzzleCompact.fit = true;
+            puzzleCompact.fitReserve = new Vector2(48, 150);
+            puzzleCompact.alpha = 1f; // 대사 창을 덮으므로 뒤 글자가 비치지 않게
             var pt = puzzleBg.transform;
             var pTitle = Text("Title", pt, 22, Teal, TextAlignmentOptions.TopLeft);
             Place(pTitle.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -26), new Vector2(-80, 36), new Vector2(0.5f, 1));
             var glyphView = BuildGlyphView(pt, glyphLibrary);
+            CompactPlace(glyphView, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(50, 20), new Vector2(440, 440), new Vector2(0, 0.5f));
             var pUtter = Text("Utterance", pt, 20, Gold, TextAlignmentOptions.Center);
             Place(pUtter.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(40, 34), new Vector2(480, 64), new Vector2(0, 0));
             var pPrompt = Text("Prompt", pt, 24, Gray, TextAlignmentOptions.TopLeft);
@@ -196,16 +206,24 @@ namespace LastTranslator.EditorTools
             options.SetParent(pt, false);
             Column(options, -180, 340);
             Layout(options.GetComponent<VerticalLayoutGroup>(), 12, TextAnchor.UpperCenter);
+            // 폰: 버튼 칸을 아래(보내기 버튼 위)까지 넓히고, PuzzlePresenter가 버튼 수에 맞춰 여러 열로 크게 놓는다
+            CompactStretch(options, new Vector2(0, 0), new Vector2(1, 1), new Vector2(580, 112), new Vector2(-60, -176), new Vector2(0.5f, 1));
             var optionTemplate = MakeButton("OptionTemplate", options, "선택지", 24, 58);
+            Compact(optionTemplate.GetComponentInChildren<TextMeshProUGUI>()).fontSize = 30;
             var pFeedback = Text("Feedback", pt, 24, Paper, TextAlignmentOptions.Left);
             Place(pFeedback.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 46), new Vector2(0, 40), new Vector2(0, 0));
             pFeedback.rectTransform.offsetMin = new Vector2(580, 40);
             pFeedback.rectTransform.offsetMax = new Vector2(-280, 90);
+            CompactStretch(pFeedback, new Vector2(0, 0), new Vector2(1, 0), new Vector2(580, 20), new Vector2(-316, 108), new Vector2(0, 0)).fontSize = 22;
             var sendButton = MakeButton("SendButton", pt, "보내기", 26, 60);
             Place((RectTransform)sendButton.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-40, 30), new Vector2(200, 60), new Vector2(1, 0));
+            CompactPlace(sendButton, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-40, 20), new Vector2(270, 84), new Vector2(1, 0));
+            Compact(sendButton.GetComponentInChildren<TextMeshProUGUI>()).fontSize = 32;
             // 문양 아래에는 뜻을 적지 않는다. 도감을 열어 모양을 찾아보며 읽는다
             var lexButton = MakeButton("LexiconButton", pt, "도감 (Tab)", 24, 52);
             Place((RectTransform)lexButton.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -18), new Vector2(220, 52), new Vector2(1, 1));
+            CompactPlace(lexButton, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-36, -12), new Vector2(260, 66), new Vector2(1, 1));
+            Compact(lexButton.GetComponentInChildren<TextMeshProUGUI>()).fontSize = 30;
             var puzzle = puzzleBg.gameObject.AddComponent<PuzzlePresenter>();
 
             // 이름 입력창 (3장 지안)
@@ -389,6 +407,8 @@ namespace LastTranslator.EditorTools
             var tEndings = MakeButton("Endings", extraCol, "엔딩 기록", 26, 64);
             var tLexicon = MakeButton("Lexicon", extraCol, "공명어 도감", 26, 64);
             var tPeople = MakeButton("People", extraCol, "인물 기록", 26, 64);
+            var tArchive = MakeButton("Archive", extraCol, "설정 자료집", 26, 64);
+            tArchive.GetComponentInChildren<TextMeshProUGUI>().richText = true;
             var note = Text("Note", title.transform, 24, Teal, TextAlignmentOptions.BottomRight);
             Place(note.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-72, 56), new Vector2(600, 40), new Vector2(1, 0));
 
@@ -413,10 +433,10 @@ namespace LastTranslator.EditorTools
             var slotPanel = Dim("SlotPanel", menuRoot);
             var sHead = Text("Heading", slotPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
             Place(sHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-560, -70), new Vector2(1120, 70), new Vector2(0, 1));
-            var slotList = new GameObject("Slots", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
-            slotList.SetParent(slotPanel.transform, false);
-            Place(slotList, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(1120, 780), new Vector2(0.5f, 1));
-            Layout(slotList.GetComponent<VerticalLayoutGroup>(), 10, TextAnchor.UpperCenter);
+            var slotFrame = ScrollList("Slots", slotPanel.transform, out var slotList);
+            Place(slotFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(1120, 780), new Vector2(0.5f, 1));
+            Layout(slotList.gameObject.AddComponent<VerticalLayoutGroup>(), 10, TextAnchor.UpperCenter);
+            PadForScroll(slotList);
             var slotTemplate = MakeButton("SlotTemplate", slotList, "슬롯", 26, 100);
             var slotLabel = slotTemplate.GetComponentInChildren<TextMeshProUGUI>();
             slotLabel.alignment = TextAlignmentOptions.MidlineLeft;
@@ -435,10 +455,10 @@ namespace LastTranslator.EditorTools
             var gHead = Text("Heading", setPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
             gHead.text = "설정";
             Place(gHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-480, -70), new Vector2(960, 70), new Vector2(0, 1));
-            var rows = new GameObject("Rows", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
-            rows.SetParent(setPanel.transform, false);
-            Place(rows, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(960, 590), new Vector2(0.5f, 1));
-            Layout(rows.GetComponent<VerticalLayoutGroup>(), 8, TextAnchor.UpperCenter);
+            var rowsFrame = ScrollList("Rows", setPanel.transform, out var rows);
+            Place(rowsFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(960, 590), new Vector2(0.5f, 1));
+            Layout(rows.gameObject.AddComponent<VerticalLayoutGroup>(), 8, TextAnchor.UpperCenter);
+            PadForScroll(rows);
             var row = SettingRow(rows);
             var help = Text("Help", setPanel.transform, 24, Gray, TextAlignmentOptions.TopLeft);
             Place(help.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-480, -775), new Vector2(960, 80), new Vector2(0, 1));
@@ -463,10 +483,9 @@ namespace LastTranslator.EditorTools
             var eHead = Text("Heading", endPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
             eHead.richText = true;
             Place(eHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-560, -70), new Vector2(1120, 70), new Vector2(0, 1));
-            var cards = new GameObject("Cards", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
-            cards.SetParent(endPanel.transform, false);
-            Place(cards, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(1120, 760), new Vector2(0.5f, 1));
-            Layout(cards.GetComponent<VerticalLayoutGroup>(), 14, TextAnchor.UpperCenter);
+            var cardsFrame = ScrollList("Cards", endPanel.transform, out var cards);
+            Place(cardsFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(1120, 760), new Vector2(0.5f, 1));
+            Layout(cards.gameObject.AddComponent<VerticalLayoutGroup>(), 14, TextAnchor.UpperCenter);
             var card = Panel("CardTemplate", cards, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.85f));
             card.gameObject.AddComponent<LayoutElement>().preferredHeight = 136;
             card.raycastTarget = false;
@@ -486,10 +505,9 @@ namespace LastTranslator.EditorTools
             var ppHead = Text("Heading", pplPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
             ppHead.richText = true;
             Place(ppHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-560, -70), new Vector2(1120, 70), new Vector2(0, 1));
-            var ppGrid = new GameObject("Cards", typeof(RectTransform), typeof(GridLayoutGroup)).GetComponent<RectTransform>();
-            ppGrid.SetParent(pplPanel.transform, false);
-            Place(ppGrid, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(1120, 760), new Vector2(0.5f, 1));
-            var grid = ppGrid.GetComponent<GridLayoutGroup>();
+            var ppFrame = ScrollList("Cards", pplPanel.transform, out var ppGrid);
+            Place(ppFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(1120, 760), new Vector2(0.5f, 1));
+            var grid = ppGrid.gameObject.AddComponent<GridLayoutGroup>();
             grid.cellSize = new Vector2(553, 132);
             grid.spacing = new Vector2(14, 14);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -506,6 +524,48 @@ namespace LastTranslator.EditorTools
             Set(peopleView, "container", ppGrid);
             Set(peopleView, "cardTemplate", ppCard.rectTransform);
             Set(peopleView, "backButton", ppBack);
+
+            // 설정 자료집: 왼쪽 항목 목록 / 오른쪽 글 (길면 스크롤)
+            var arcPanel = Dim("ArchivePanel", menuRoot);
+            var aHead = Text("Heading", arcPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
+            aHead.richText = true;
+            Place(aHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -60), new Vector2(1600, 70), new Vector2(0, 1));
+            var aTabsFrame = ScrollList("Tabs", arcPanel.transform, out var aTabs);
+            Place(aTabsFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -160), new Vector2(340, 740), new Vector2(0, 1));
+            Layout(aTabs.gameObject.AddComponent<VerticalLayoutGroup>(), 8, TextAnchor.UpperLeft);
+            PadForScroll(aTabs);
+            var aTab = MakeButton("TabTemplate", aTabs, "항목", 24, 54);
+            aTab.GetComponentInChildren<TextMeshProUGUI>().alignment = TextAlignmentOptions.MidlineLeft;
+            var aPage = Panel("Page", arcPanel.transform, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.85f));
+            Place(aPage.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-430, -160), new Vector2(1230, 740), new Vector2(0, 1));
+            var aViewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D), typeof(Image)).GetComponent<RectTransform>();
+            aViewport.SetParent(aPage.transform, false);
+            Stretch(aViewport, new Vector2(40, 30), new Vector2(-40, -30));
+            aViewport.GetComponent<Image>().color = new Color(0, 0, 0, 0); // 휠·드래그를 받는 판
+            var aBody = Text("Body", aViewport, 27, Paper, TextAlignmentOptions.TopLeft);
+            aBody.richText = true;
+            aBody.lineSpacing = 12;
+            aBody.rectTransform.anchorMin = new Vector2(0, 1);
+            aBody.rectTransform.anchorMax = new Vector2(1, 1);
+            aBody.rectTransform.pivot = new Vector2(0.5f, 1);
+            aBody.rectTransform.anchoredPosition = Vector2.zero;
+            aBody.rectTransform.sizeDelta = Vector2.zero;
+            aBody.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var aScroll = aPage.gameObject.AddComponent<ScrollRect>();
+            aScroll.viewport = aViewport;
+            aScroll.content = aBody.rectTransform;
+            aScroll.horizontal = false;
+            aScroll.movementType = ScrollRect.MovementType.Clamped;
+            aScroll.scrollSensitivity = 40;
+            var aBack = MakeButton("Back", arcPanel.transform, "돌아가기 (Esc)", 26, 64);
+            Place((RectTransform)aBack.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(800, 60), new Vector2(300, 64), new Vector2(1, 0));
+            var archiveView = arcPanel.gameObject.AddComponent<ArchiveView>();
+            Set(archiveView, "heading", aHead);
+            Set(archiveView, "tabContainer", aTabs);
+            Set(archiveView, "tabTemplate", aTab);
+            Set(archiveView, "scroll", aScroll);
+            Set(archiveView, "body", aBody);
+            Set(archiveView, "backButton", aBack);
 
             // 공명어 도감: 왼쪽 탭과 칸 / 오른쪽 문양과 뜻
             var lexPanel = Dim("LexiconPanel", menuRoot);
@@ -524,10 +584,9 @@ namespace LastTranslator.EditorTools
             hl.childForceExpandWidth = hl.childForceExpandHeight = true;
             var tabTemplate = MakeButton("TabTemplate", tabs, "탭", 26, 60);
             tabTemplate.GetComponentInChildren<TextMeshProUGUI>().richText = true;
-            var gridRt = new GameObject("Entries", typeof(RectTransform), typeof(GridLayoutGroup)).GetComponent<RectTransform>();
-            gridRt.SetParent(lexPanel.transform, false);
-            Place(gridRt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -266), new Vector2(810, 640), new Vector2(0, 1));
-            var gl = gridRt.GetComponent<GridLayoutGroup>();
+            var gridFrame = ScrollList("Entries", lexPanel.transform, out var gridRt);
+            Place(gridFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -266), new Vector2(810, 640), new Vector2(0, 1));
+            var gl = gridRt.gameObject.AddComponent<GridLayoutGroup>();
             gl.cellSize = new Vector2(124, 124);
             gl.spacing = new Vector2(10, 10);
             gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -628,6 +687,8 @@ namespace LastTranslator.EditorTools
             Set(menus, "titlePeople", tPeople);
             Set(menus, "pausePeople", pPeople);
             Set(menus, "people", peopleView);
+            Set(menus, "titleArchive", tArchive);
+            Set(menus, "archive", archiveView);
             Set(menus, "lexicon", lexiconView);
             Set(menus, "pausePanel", pause.gameObject);
             Set(menus, "pauseResume", pResume);
@@ -645,6 +706,7 @@ namespace LastTranslator.EditorTools
             setPanel.gameObject.SetActive(false);
             endPanel.gameObject.SetActive(false);
             pplPanel.gameObject.SetActive(false);
+            arcPanel.gameObject.SetActive(false);
             lexPanel.gameObject.SetActive(false);
             return menus;
         }
@@ -655,6 +717,66 @@ namespace LastTranslator.EditorTools
             var img = Panel(name, parent, new Color(Navy.r, Navy.g, Navy.b, 0.94f));
             Stretch(img.rectTransform);
             return img;
+        }
+
+        /// <summary>
+        /// 목록을 세로 스크롤 안에 넣는다. 돌려주는 틀로 자리를 잡고, 항목은 content에 넣는다.
+        /// 큰 화면에서는 틀이 넉넉해 그대로 보이고, 작은 화면(폰)에서는 밀어서 본다.
+        /// </summary>
+        static RectTransform ScrollList(string name, Transform parent, out RectTransform content)
+        {
+            var frame = new GameObject(name + "Scroll", typeof(RectTransform), typeof(RectMask2D), typeof(Image), typeof(ScrollRect)).GetComponent<RectTransform>();
+            frame.SetParent(parent, false);
+            frame.GetComponent<Image>().color = new Color(0, 0, 0, 0); // 빈 곳을 밀어도 스크롤되게
+            content = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            content.SetParent(frame, false);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0.5f, 1);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = Vector2.zero;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = frame.GetComponent<ScrollRect>();
+            scroll.viewport = frame;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 40;
+            return frame;
+        }
+
+        /// <summary>스크롤 틀(RectMask2D)에 버튼 테두리의 오른쪽·아래가 잘리지 않게 조금 띄운다.</summary>
+        static void PadForScroll(Component content)
+        {
+            var g = content.GetComponent<LayoutGroup>();
+            if (g != null) g.padding = new RectOffset(0, 4, 0, 4);
+        }
+
+        // ── 작은 화면(폰) 배치: UiScale이 UI를 키울 때 CompactLayout이 이 값으로 바꾼다 ─────────
+
+        static CompactLayout Compact(Component c)
+        {
+            var cl = c.GetComponent<CompactLayout>();
+            return cl != null ? cl : c.gameObject.AddComponent<CompactLayout>();
+        }
+
+        static CompactLayout CompactPlace(Component c, Vector2 anchorMin, Vector2 anchorMax, Vector2 pos, Vector2 size, Vector2? pivot = null)
+        {
+            var cl = Compact(c);
+            cl.moveRect = true;
+            cl.anchorMin = anchorMin;
+            cl.anchorMax = anchorMax;
+            cl.pivot = pivot ?? (anchorMin == anchorMax ? anchorMin : new Vector2(0.5f, 0.5f));
+            cl.anchoredPosition = pos;
+            cl.sizeDelta = size;
+            return cl;
+        }
+
+        /// <summary>앵커 사이를 늘이는 자리 (offsetMin/offsetMax로 준다).</summary>
+        static CompactLayout CompactStretch(Component c, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, Vector2 pivot)
+        {
+            var size = offsetMax - offsetMin;
+            return CompactPlace(c, anchorMin, anchorMax, offsetMin + Vector2.Scale(size, pivot), size, pivot);
         }
 
         /// <summary>왼쪽 아래에 붙는 세로 버튼 줄.</summary>

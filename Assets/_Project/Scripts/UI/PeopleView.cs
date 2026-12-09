@@ -68,7 +68,12 @@ namespace LastTranslator.UI
         {
             var card = Instantiate(cardTemplate, container);
             card.gameObject.SetActive(true);
-            card.GetComponentInChildren<TMP_Text>().text = text;
+            var label = card.GetComponentInChildren<TMP_Text>();
+            label.text = text;
+            // 소개가 길어도 카드 밖으로 넘치지 않게 (넘칠 때만 글자가 줄어든다)
+            label.enableAutoSizing = true;
+            label.fontSizeMax = label.fontSize;
+            label.fontSizeMin = Mathf.Round(label.fontSize * 0.75f);
             var bg = card.GetComponent<Image>();
             if (bg != null && !known) bg.color = new Color(bg.color.r, bg.color.g, bg.color.b, bg.color.a * 0.5f);
             _spawned.Add(card.gameObject);

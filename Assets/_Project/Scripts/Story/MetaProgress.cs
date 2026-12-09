@@ -21,7 +21,11 @@ namespace LastTranslator.Story
             public List<WordRecord> words = new List<WordRecord>();
             public List<string> people = new List<string>();      // 만난 순서 (People 열쇠)
             public List<string> coached = new List<string>();     // 도감 안내를 본 퍼즐 id
+            public bool archiveAnnounced;                          // 설정 자료집이 열렸다고 알렸는가
         }
+
+        /// <summary>100% 클리어: 엔딩 A~E를 모두 봤다. 설정 자료집이 열린다.</summary>
+        public static readonly string[] AllEndings = { "A", "B", "C", "D", "E" };
 
         /// <summary>도감 한 칸. key는 Lexicon의 열쇠("core:Light", "tone:Pain" ...).</summary>
         [Serializable]
@@ -61,6 +65,17 @@ namespace LastTranslator.Story
         public static bool HasSeen(string ending) => D.endings.Contains(ending);
 
         public static IReadOnlyList<string> Endings => D.endings;
+
+        public static bool IsComplete => Array.TrueForAll(AllEndings, HasSeen);
+
+        /// <summary>100%를 막 달성해 아직 알리지 않았으면 true를 돌려주고 알린 것으로 기록한다.</summary>
+        public static bool TakeArchiveAnnouncement()
+        {
+            if (!IsComplete || D.archiveAnnounced) return false;
+            D.archiveAnnounced = true;
+            Save();
+            return true;
+        }
 
         public static void RecordEnding(string ending)
         {
