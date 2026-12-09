@@ -31,7 +31,8 @@ namespace LastTranslator.EditorTools
         const string ScenePath = "Assets/_Project/Scenes/Game.unity";
         const string FontDir = "Assets/_Project/Art/Fonts";
         // 맑은 고딕은 게임에 넣어 배포할 수 없다. 출시 전 Noto Sans KR 등 OFL 폰트로 바꿀 것.
-        const string FontFile = FontDir + "/Prototype_MalgunGothic_DoNotShip.ttf";
+        // Noto Sans KR (SIL OFL 1.1, 같은 폴더의 OFL.txt). 게임에 넣어 배포할 수 있다
+        const string FontFile = FontDir + "/NotoSansKR-Regular.otf";
         const string FontAssetPath = FontDir + "/UI Font SDF.asset";
         const string InkJsonPath = "Assets/_Project/Ink/main.json";
         const string PuzzleFolder = "Assets/_Project/ScriptableObjects/Puzzles";
@@ -326,20 +327,12 @@ namespace LastTranslator.EditorTools
             var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath);
             if (existing != null) return existing;
 
-            if (!File.Exists(FontFile))
-            {
-                string src = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "malgun.ttf");
-                if (!File.Exists(src))
-                {
-                    Debug.LogError("[Build Game Scene] 한글 폰트(malgun.ttf)를 찾지 못했습니다. " + FontDir + "에 한글 TTF를 넣고 FontFile 경로를 바꾸세요.");
-                    return null;
-                }
-                Directory.CreateDirectory(FontDir);
-                File.Copy(src, FontFile);
-                AssetDatabase.ImportAsset(FontFile);
-            }
-
             var source = AssetDatabase.LoadAssetAtPath<Font>(FontFile);
+            if (source == null)
+            {
+                Debug.LogError("[Build Game Scene] 한글 폰트를 찾지 못했습니다: " + FontFile);
+                return null;
+            }
             var fontAsset = TMP_FontAsset.CreateFontAsset(source, 90, 9, GlyphRenderMode.SDFAA, 2048, 2048,
                                                           AtlasPopulationMode.Dynamic, true);
             fontAsset.name = "UI Font SDF";

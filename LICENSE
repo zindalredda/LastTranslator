@@ -68,11 +68,9 @@ The following are not covered above and remain under their own licenses.
     (Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt).
   - Assets/Settings/, Assets/Welcome/, Assets/Scenes/SampleScene.unity —
     Unity 프로젝트 템플릿 / Unity project template.
-  - Assets/_Project/Art/Fonts/Prototype_MalgunGothic_DoNotShip.ttf
-    및 그것으로 만든 UI Font SDF.asset / and the UI Font SDF.asset generated from it —
-    Microsoft의 맑은 고딕(Malgun Gothic). 개발 중 임시로 쓰는 폰트이며
-    이 라이선스로 어떤 권리도 주지 않습니다. 재배포 금지.
-    Microsoft's Malgun Gothic, a temporary development font. No rights are
-    granted for it here; do not redistribute.
+  - Assets/_Project/Art/Fonts/NotoSansKR-Regular.otf 및 그것으로 만든
+    UI Font SDF.asset / and the UI Font SDF.asset generated from it —
+    Noto Sans KR, Copyright Adobe / Google. SIL Open Font License 1.1
+    (Assets/_Project/Art/Fonts/NotoSansKR - OFL.txt).
   - Ink Unity 통합 패키지(Packages/manifest.json으로 받음) / Ink Unity integration,
     fetched via Packages/manifest.json — inkle Ltd., MIT License.

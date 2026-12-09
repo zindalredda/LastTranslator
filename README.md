@@ -9,7 +9,7 @@ Unity 6 LTS (2D, URP) + Ink. 설정 기준은 「마지막 번역가 — 설정 
 3. Window → Package Manager → `+` → **Add package from git URL** →
    `https://github.com/inkle/ink-unity-integration.git#upm`
 4. TextMeshPro 기본 리소스 설치 (처음 TMP 컴포넌트를 만들 때 뜨는 창에서 Import).
-5. Window → TextMeshPro → Font Asset Creator로 **Noto Sans KR** 폰트 에셋을 만들어 `Art/Fonts`에 저장 (Character Set: 한글 완성형 2,350자 + 영문·숫자·기호).
+5. 한글 폰트 에셋(`Art/Fonts/UI Font SDF.asset`)은 **Build Game Scene**이 `Art/Fonts/NotoSansKR-Regular.otf`로 자동으로 만든다 (Dynamic, 필요한 글자를 그때그때 채움).
 6. `Ink/main.ink`가 자동 컴파일되어 `main.json`이 생기면, 씬의 StoryRunner `Compiled Ink` 칸에 넣는다.
 7. Window → General → Test Runner → EditMode → Run All. 엔딩 판정 테스트 9개가 통과해야 한다.
 
@@ -189,7 +189,7 @@ Build Game Scene은 p01, p05, p07, p10, p13이 없으면 해당 장 퍼즐을 �
 메뉴 **Last Translator → Build Game Scene**을 누르면 `Scenes/Game.unity`를 코드로 만들고 빌드 목록 맨 앞에 넣는다. ▶를 누르면 시작 화면이 나오고, 1장부터 엔딩까지 플레이할 수 있다. 시작 화면·저장·설정과 4·5장 퍼즐이 추가됐으니 **메뉴를 다시 실행해** 씬을 새로 만든다.
 
 - 처음 실행하면 TextMeshPro 기본 리소스를 가져온다. 가져오기가 끝나면 메뉴를 **한 번 더** 실행한다.
-- 한글 폰트는 임시로 맑은 고딕(`Art/Fonts/Prototype_MalgunGothic_DoNotShip.ttf`)을 쓴다. **맑은 고딕은 게임에 넣어 배포할 수 없으므로** 출시 전에 Noto Sans KR 같은 OFL 폰트로 바꾼다. `UI Font SDF.asset`을 지우고 `GameSceneBuilder.FontFile` 경로를 바꾼 뒤 다시 실행하면 된다.
+- 한글 폰트는 **Noto Sans KR Regular**(SIL OFL 1.1, `Art/Fonts/NotoSansKR - OFL.txt`)이다. 게임에 넣어 배포할 수 있다. 폰트를 바꾸려면 `UI Font SDF.asset`을 지우고 `GameSceneBuilder.FontFile` 경로를 바꾼 뒤 Build Game Scene을 다시 실행한다.
 - 다시 실행하면 씬을 새로 만들어 덮어쓴다. 씬을 손으로 고치기 시작했다면 메뉴를 더 쓰지 않는다.
 - 진행: 화면 클릭, Space, Enter. 대사가 나오는 중에 누르면 대사를 한 번에 다 보여 준다.
 - **시작 화면:** 이어하기(가장 최근 세이브), 새로 시작, 불러오기, 설정, 끝내기. 그 오른쪽에 엔딩 기록, 공명어 도감, 인물 기록. 시작 화면에서 연 설정에만 "모든 기록 지우기"가 있다: 3초 안에 한 번 더 눌러야 실행되고, 세이브 슬롯 전부(자동 저장 포함)와 엔딩 기록·도감·인물 기록·도감 안내(meta.json)를 지운다. 설정은 남는다. 엔딩 기록이 없어지면 Ink `replay()`도 거짓이 되어 첫 회차처럼 흘러간다. 엔딩 뒤 한 번 더 누르면 시작 화면으로 돌아온다.
@@ -239,6 +239,6 @@ Build Game Scene은 p01, p05, p07, p10, p13이 없으면 해당 장 퍼즐을 �
 
 - 코드(`Assets/_Project/Scripts`, `Shaders`, `Tests`, `Tools`)는 **MIT**.
 - 시나리오, 그림, 문양, 소리, 퍼즐 데이터, 설정 등 게임 콘텐츠는 **모든 권리 보유**. 보는 것과 릴리즈 빌드를 내려받아 개인적으로 플레이하는 것만 허용한다.
-- TextMesh Pro, Unity 템플릿, 임시 폰트(맑은 고딕) 같은 제3자 자료는 각자의 라이선스를 따른다.
+- TextMesh Pro, Unity 템플릿, Noto Sans KR 폰트(OFL) 같은 제3자 자료는 각자의 라이선스를 따른다.
 
 자세한 내용은 [LICENSE](LICENSE).
