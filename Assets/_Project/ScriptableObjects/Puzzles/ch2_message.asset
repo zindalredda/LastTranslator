@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 518300f7ff7cd8e4188388a49b7c4443, type: 3}
+  m_Name: ch2_message
+  m_EditorClassIdentifier: Assembly-CSharp::LastTranslator.Puzzle.PuzzleDefinition
+  id: ch2_message
+  chapter: 2
+  utterance:
+    Cores: 01000000i
+    Places: 03000000i
+    Flow: 1
+    Intensity: 4
+    Tone: 5
+  paired: 0
+  utteranceB:
+    Cores: 
+    Places: 
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  kind: 0
+  prompt: "\uD575, \uC790\uB9AC, \uD750\uB984, \uC138\uAE30\uB97C \uB9DE\uCDB0 \uB73B\uC744 \uC644\uC131\uD55C\uB2E4."
+  hint: "\uC544\uD508 \uB5A8\uB9BC?"
+  options:
+  - text: "\uB05D\uC774 \uBAA8\uB450\uC5D0\uAC8C, \uAC00\uB4DD, \uB2E4\uAC00\uC628\uB2E4"
+    result: solved
+    feedback: 
+  - text: "\uB05D\uC774 \uC5EC\uAE30\uC5D0, \uC870\uAE08, \uBA38\uBB38\uB2E4"
+    result: wrong
+    feedback: "\uC790\uB9AC\uC640 \uC138\uAE30\uB97C \uB193\uCCE4\uB2E4. \uD14C\uB450\uB9AC\uAC00 \uC5C6\uC73C\uBA74 \"\uBAA8\uB450\", \uBC14\uAE65 \uACE0\uB9AC\uB294 \uB137\uC774\uB2E4."
+  - text: "\uC0DD\uACA8\uB0A8\uC774 \uBAA8\uB450\uC5D0\uAC8C, \uAC00\uB4DD, \uD37C\uC9C4\uB2E4"
+    result: wrong
+    feedback: "\uD575\uACFC \uD750\uB984\uC774 \uB2E4\uB974\uB2E4. \uAC00\uC6B4\uB370\uB294 [\uB05D\uB0A8], \uACE1\uC120\uC740 \uC548\uC73C\uB85C \uD71C\uB2E4(\uB2E4\uAC00\uC634)."
+  availableCores: 
+  freeForm: 0
+  lexiconCoach: 0
+  giveUpLabel: 
+  giveUpResult: 

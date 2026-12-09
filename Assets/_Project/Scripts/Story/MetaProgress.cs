@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace LastTranslator.Story
+{
+    /// <summary>
+    /// 회차를 넘어 남는 기록: 본 엔딩과 해독한 공명어 어휘 (persistentDataPath/meta.json).
+    /// 세이브 슬롯과 따로 둔다: 새 게임을 시작해도 지워지지 않는다.
+    /// Ink에서는 replay() (엔딩을 하나라도 봤는지), seen_ending("C")로 읽는다.
+    /// 엔딩 장면 줄에 # ending: C 태그를 달면 여기에 기록된다.
+    /// </summary>
+    public static class MetaProgress
+    {
+        [Serializable]
+        class Data
+        {
+            public List<string> endings = new List<string>();
+            public List<long> endingTicks = new List<long>();  // endings와 같은 순서. 예전 기록에는 없을 수 있다
+            public List<WordRecord> words = new List<WordRecord>();
+            public List<string> people = new List<string>();      // 만난 순서 (People 열쇠)
+            public List<string> coached = new List<string>();     // 도감 안내를 본 퍼즐 id
+        }
+
+        /// <summary>도감 한 칸. key는 Lexicon의 열쇠("core:Light", "tone:Pain" ...).</summary>
+        [Serializable]
+        public sealed class WordRecord
+        {
+            public string key;
+            public int chapter;     // 처음 해독한 장
+            public string example;  // 그때 해원이 옮긴 말
+            public long ticks;
+        }
+
+        static Data _data;
+
+        public static string FilePath => Path.Combine(Application.persistentDataPath, "meta.json");
+
+        static Data D
+        {
+            get
+            {
+                if (_data != null) return _data;
+                _data = new Data();
+                try
+                {
+                    if (File.Exists(FilePath))
+                        _data = JsonUtility.FromJson<Data>(File.ReadAllText(FilePath)) ?? new Data();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("[MetaProgress] 기록을 읽지 못해 새로 시작합니다: " + e.Message);
+                }
+                return _data;
+            }
+        }
+
+        public static bool IsReplay => D.endings.Count > 0;
+
+        public static bool HasSeen(string ending) => D.endings.Contains(ending);
+
+        public static IReadOnlyList<string> Endings => D.endings;
+
+        public static void RecordEnding(string ending)
+        {
+            if (string.IsNullOrEmpty(ending) || D.endings.Contains(ending)) return;
+            D.endings.Add(ending);
+            while (D.endingTicks.Count < D.endings.Count - 1) D.endingTicks.Add(0);
+            D.endingTicks.Add(DateTime.Now.Ticks);
+            Save();
+        }
+
+        /// <summary>처음 본 시각. 모르면 null.</summary>
+        public static DateTime? EndingSeenAt(string ending)
+        {
+            int i = D.endings.IndexOf(ending);
+            if (i < 0 || i >= D.endingTicks.Count || D.endingTicks[i] <= 0) return null;
+            return new DateTime(D.endingTicks[i]);
+        }
+
+        // ── 공명어 도감 ─────────────────────────────
+
+        public static int WordCount => D.words.Count;
+
+        public static WordRecord Word(string key) => D.words.Find(w => w.key == key);
+
+        /// <summary>처음 해독한 어휘면 기록하고 true. 이미 있으면 그대로 둔다.</summary>
+        public static bool LearnWord(string key, int chapter, string example)
+        {
+            if (string.IsNullOrEmpty(key) || Word(key) != null) return false;
+            D.words.Add(new WordRecord { key = key, chapter = chapter, example = example ?? "", ticks = DateTime.Now.Ticks });
+            Save();
+            return true;
+        }
+
+        // ── 인물 기록 ─────────────────────────────
+
+        /// <summary>만난 인물 열쇠, 만난 순서대로.</summary>
+        public static IReadOnlyList<string> People => D.people;
+
+        public static void MeetPerson(string key)
+        {
+            if (string.IsNullOrEmpty(key) || D.people.Contains(key)) return;
+            D.people.Add(key);
+            Save();
+        }
+
+        // ── 첫 퍼즐 도감 안내 ─────────────────────────────
+
+        public static bool WasCoached(string puzzleId) => D.coached.Contains(puzzleId);
+
+        public static void MarkCoached(string puzzleId)
+        {
+            if (string.IsNullOrEmpty(puzzleId) || D.coached.Contains(puzzleId)) return;
+            D.coached.Add(puzzleId);
+            Save();
+        }
+
+        public static bool IsEmpty => D.endings.Count == 0 && D.words.Count == 0 && D.people.Count == 0;
+
+        /// <summary>엔딩 기록, 공명어 도감, 인물 기록을 모두 지운다. 세이브까지 지우려면 SaveSystem.DeleteAll도 함께.</summary>
+        public static void ResetAll()
+        {
+            _data = new Data();
+            Save();
+        }
+
+        /// <summary>개발용: 도감을 비우거나 채운다.</summary>
+        public static void OverwriteWords(IEnumerable<WordRecord> words)
+        {
+            D.words = new List<WordRecord>(words);
+            Save();
+        }
+
+        /// <summary>개발용: 기록을 지우거나 바꾼 뒤 호출.</summary>
+        public static void Overwrite(IEnumerable<string> endings)
+        {
+            var words = D.words;
+            _data = new Data { endings = new List<string>(endings), words = words, people = D.people, coached = D.coached };
+            foreach (var _ in _data.endings) _data.endingTicks.Add(DateTime.Now.Ticks);
+            Save();
+        }
+
+        static void Save()
+        {
+            try { File.WriteAllText(FilePath, JsonUtility.ToJson(D)); }
+            catch (Exception e) { Debug.LogWarning("[MetaProgress] 기록을 저장하지 못했습니다: " + e.Message); }
+        }
+    }
+}

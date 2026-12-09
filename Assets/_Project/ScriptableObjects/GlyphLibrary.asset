@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8a8cc654a9a9c547ad0ce6bec682d6c, type: 3}
+  m_Name: GlyphLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::LastTranslator.Glyphs.GlyphLibrary
+  cores:
+  - {fileID: 21300000, guid: 174d0b58c3975f8438ab4c23725d675e, type: 3}
+  - {fileID: 21300000, guid: b5d16533c2008ea47a3904248bdfc53e, type: 3}
+  - {fileID: 21300000, guid: 1c91d80e4d0de634e9ba7a559e8a2def, type: 3}
+  - {fileID: 21300000, guid: 45d75805eea7cfa459efc60ce90f8a7d, type: 3}
+  - {fileID: 21300000, guid: df4425632fd796b419cf0a2171dfb62f, type: 3}
+  - {fileID: 21300000, guid: 9133d6d30ced9ca46bdf657620dd9d67, type: 3}
+  - {fileID: 21300000, guid: 356421cc3daf7fc4b926608d0072800b, type: 3}
+  - {fileID: 21300000, guid: 4d1b6861f817caf4dbe3cf3074c66357, type: 3}
+  - {fileID: 21300000, guid: ffb1844b27d14c34aac15bce1326082e, type: 3}
+  - {fileID: 21300000, guid: e3e8a5806aec83341a511545de86c23e, type: 3}
+  - {fileID: 21300000, guid: f9e6e981fddd034419969e9354dd65e7, type: 3}
+  - {fileID: 21300000, guid: aa23279d1cd27d0418351f8e701ea233, type: 3}
+  - {fileID: 21300000, guid: fe2c86b1b5dc48a42bfe091d108563c9, type: 3}
+  - {fileID: 21300000, guid: 230715a2c9d7b194c931090c0c1aee36, type: 3}
+  - {fileID: 21300000, guid: a9321efe3ce73ee409e76098dcbf7159, type: 3}
+  - {fileID: 21300000, guid: 31353769501c8f646858aa8ee7e4ee76, type: 3}
+  - {fileID: 21300000, guid: 5bc5f65bb9b337747b433bbb5a38a6fa, type: 3}
+  - {fileID: 21300000, guid: f993bcd8d655c5046b9aaab3d0605460, type: 3}
+  - {fileID: 21300000, guid: 6b72f0709161ce24f8f508d051281078, type: 3}
+  - {fileID: 21300000, guid: 57a6d11f15c77c444b32e76ec657b681, type: 3}
+  - {fileID: 21300000, guid: 236e6ad8786a026489a6da9f19aea4df, type: 3}
+  - {fileID: 21300000, guid: 9e839b694f0ddb94ab80f2240dfd7173, type: 3}
+  - {fileID: 21300000, guid: b890f84488a852b428f725449ffc72b2, type: 3}
+  - {fileID: 21300000, guid: 4b97e43b9bd257d4295d4a2560e5e798, type: 3}
+  rims:
+  - {fileID: 21300000, guid: fa2ef10106022fc48858a9e78b384281, type: 3}
+  - {fileID: 21300000, guid: 39aedd711012a8e419adde9a73bd1ff0, type: 3}
+  - {fileID: 21300000, guid: a341a28ec6bc32740ad9be4272c491a6, type: 3}
+  flows:
+  - {fileID: 21300000, guid: 19d916e9510478f45843ece4a2eb9b35, type: 3}
+  - {fileID: 21300000, guid: 3d89a73872710774e9131e3f83f6a250, type: 3}
+  - {fileID: 21300000, guid: fe3891eed8f79ba4fa99e254742301cc, type: 3}
+  - {fileID: 21300000, guid: 7f0a3851b537d62488315d4cd84d8122, type: 3}
+  rings:
+  - {fileID: 21300000, guid: 4817ba5e5889bdd4e8fa6ddd1508b4b3, type: 3}
+  - {fileID: 21300000, guid: dc8ab961b59cf9b43bf130314943f404, type: 3}
+  - {fileID: 21300000, guid: a9dfb2000ebafd94a9251938d2245590, type: 3}
+  - {fileID: 21300000, guid: aa4df163b7dbe214eb7cc9c69ac9072b, type: 3}

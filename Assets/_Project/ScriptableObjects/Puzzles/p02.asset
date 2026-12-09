@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 518300f7ff7cd8e4188388a49b7c4443, type: 3}
+  m_Name: p02
+  m_EditorClassIdentifier: Assembly-CSharp::LastTranslator.Puzzle.PuzzleDefinition
+  id: p02
+  chapter: 1
+  utterance:
+    Cores: 00000000i
+    Places: 00000000i
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  paired: 0
+  utteranceB:
+    Cores: 
+    Places: 
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  kind: 0
+  prompt: 
+  hint: 
+  options:
+  - text: "\uB098\uB294 \uC5EC\uAE30 \uC788\uB2E4"
+    result: i
+    feedback: 
+  - text: "\uC6B0\uB9AC\uB294 \uC5EC\uAE30 \uC788\uB2E4"
+    result: we
+    feedback: 
+  - text: "\uC5EC\uAE30\uC5D0 \uC788\uC74C\uC774 \uC788\uB2E4"
+    result: exists
+    feedback: 
+  availableCores: 
+  freeForm: 0
+  lexiconCoach: 0
+  giveUpLabel: 
+  giveUpResult: 

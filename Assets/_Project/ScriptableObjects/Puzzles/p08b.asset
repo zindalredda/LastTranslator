@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 518300f7ff7cd8e4188388a49b7c4443, type: 3}
+  m_Name: p08b
+  m_EditorClassIdentifier: Assembly-CSharp::LastTranslator.Puzzle.PuzzleDefinition
+  id: p08b
+  chapter: 3
+  utterance:
+    Cores: 09000000i
+    Places: 01000000i
+    Flow: 0
+    Intensity: 0
+    Tone: 2
+  paired: 0
+  utteranceB:
+    Cores: 
+    Places: 
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  kind: 0
+  prompt: "\uD575\uC758 \uC0C9\uACFC \uB5A8\uB9BC\uC774 \uACB0\uC774\uB2E4. \uB3C4\uAC10\uC758 \"\uACB0\"\uC5D0\uC11C \uAC19\uC740 \uC0C9\uC744 \uCC3E\uB294\uB2E4."
+  hint: "\uB178\uD2B8 6 \uC5EC\uBC31: \uD68C\uC0C9 \uB290\uB9B0 \uB5A8\uB9BC = \uC9D0\uC791"
+  options:
+  - text: "\uACC1\uC5D0 \uB2FF\uB294\uB2E4."
+    result: missed
+    feedback: 
+  - text: "\uACC1\uC5D0 \uB2FF\uC740 \uAC83 \uAC19\uB2E4."
+    result: correct
+    feedback: 
+  - text: "\uACC1\uC5D0 \uB2FF\uACE0 \uC2F6\uB2E4."
+    result: missed
+    feedback: 
+  - text: "\uACC1\uC5D0 \uB2FF\uC544\uB3C4 \uB418\uB294\uAC00?"
+    result: missed
+    feedback: 
+  - text: "\uACC1\uC5D0 \uB2FF\uB294 \uAC83\uC774 \uC544\uD504\uB2E4."
+    result: missed
+    feedback: 
+  availableCores: 
+  freeForm: 0
+  lexiconCoach: 0
+  giveUpLabel: 
+  giveUpResult: 

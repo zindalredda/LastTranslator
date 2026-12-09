@@ -1,0 +1,944 @@
+#if UNITY_EDITOR
+using System;
+using System.IO;
+using System.Linq;
+using LastTranslator.Core.Glyphs;
+using LastTranslator.Game;
+using LastTranslator.Glyphs;
+using LastTranslator.Puzzle;
+using LastTranslator.Sound;
+using LastTranslator.Story;
+using LastTranslator.UI;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.TextCore.LowLevel;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace LastTranslator.EditorTools
+{
+    /// <summary>
+    /// 메뉴 Last Translator → Build Game Scene.
+    /// 대사 창, 선택지, 퍼즐 패널, HUD, 연출이 연결된 Game 씬을 코드로 만든다.
+    /// 다시 실행하면 씬을 새로 만들어 덮어쓴다 (씬에서 손으로 고친 것은 사라짐).
+    /// </summary>
+    public static class GameSceneBuilder
+    {
+        const string ScenePath = "Assets/_Project/Scenes/Game.unity";
+        const string FontDir = "Assets/_Project/Art/Fonts";
+        // 맑은 고딕은 게임에 넣어 배포할 수 없다. 출시 전 Noto Sans KR 등 OFL 폰트로 바꿀 것.
+        const string FontFile = FontDir + "/Prototype_MalgunGothic_DoNotShip.ttf";
+        const string FontAssetPath = FontDir + "/UI Font SDF.asset";
+        const string InkJsonPath = "Assets/_Project/Ink/main.json";
+        const string PuzzleFolder = "Assets/_Project/ScriptableObjects/Puzzles";
+        const string GlyphArt = "Assets/_Project/Art/Glyphs";
+        const string BackgroundArt = "Assets/_Project/Art/Backgrounds";
+        const string FxArt = "Assets/_Project/Art/Fx";
+        const string GlyphLibraryPath = "Assets/_Project/ScriptableObjects/GlyphLibrary.asset";
+        const string SoundLibraryPath = "Assets/_Project/ScriptableObjects/SoundLibrary.asset";
+        const string AudioRoot = "Assets/_Project/Audio";
+
+        static readonly Color Navy = Hex("#0B1A2B");
+        static readonly Color Gray = Hex("#8A949E");
+        static readonly Color Paper = Hex("#F2EFE8");
+        static readonly Color Teal = Hex("#3FD1C4");
+        static readonly Color Gold = Hex("#E8C15A");
+
+        static TMP_FontAsset _font;
+
+        [MenuItem("Last Translator/Build Game Scene")]
+        public static void Build()
+        {
+            if (!EnsureTmpResources()) return;
+            AppIconSetup.Apply();
+
+            // 새 씬을 먼저 만든다. NewScene(Single)은 쓰지 않는 에셋을 내려 버려서,
+            // 그 전에 불러 둔 퍼즐·문양 묶음·소리 묶음·배경 참조가 빈 값으로 저장되는 일이 있었다.
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            _font = EnsureFontAsset();
+            if (_font == null) return;
+
+            var ink = AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath);
+            if (ink == null)
+            {
+                Debug.LogError($"[Build Game Scene] {InkJsonPath}가 없습니다. main.ink를 선택하고 Inspector에서 Compile을 누르세요.");
+                return;
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<PuzzleDefinition>(PuzzleFolder + "/p01.asset") == null)
+                PuzzleSeeder.CreateChapter1();
+            if (AssetDatabase.LoadAssetAtPath<PuzzleDefinition>(PuzzleFolder + "/p05.asset") == null)
+                PuzzleSeeder.CreateChapter2();
+            if (AssetDatabase.LoadAssetAtPath<PuzzleDefinition>(PuzzleFolder + "/p07.asset") == null)
+                PuzzleSeeder.CreateChapter3();
+            if (AssetDatabase.LoadAssetAtPath<PuzzleDefinition>(PuzzleFolder + "/p10.asset") == null)
+                PuzzleSeeder.CreateChapter4();
+            if (AssetDatabase.LoadAssetAtPath<PuzzleDefinition>(PuzzleFolder + "/p13.asset") == null)
+                PuzzleSeeder.CreateChapter5();
+            var puzzles = AssetDatabase.FindAssets("t:PuzzleDefinition", new[] { PuzzleFolder })
+                .Select(g => AssetDatabase.LoadAssetAtPath<PuzzleDefinition>(AssetDatabase.GUIDToAssetPath(g)))
+                .OrderBy(p => p.id).ToArray();
+
+            var glyphLibrary = EnsureGlyphLibrary();
+            var backgrounds = LoadSprites(BackgroundArt);
+            var fxSprites = LoadSprites(FxArt);
+            var soundLibrary = EnsureSoundLibrary();
+
+
+            // 카메라, 이벤트 시스템
+            var cam = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.orthographic = true;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+
+            // 캔버스
+            var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            // Expand: 1920×1080이 늘 다 보인다. 더 긴 폰(20:9)은 좌우, 태블릿(4:3·16:10)은 위아래가 넓어진다
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            // 모든 UI는 Stage 아래에 둔다 (세기 4 진동 때 Stage를 흔듦)
+            var stage = new GameObject("Stage", typeof(RectTransform)).GetComponent<RectTransform>();
+            stage.SetParent(canvasGo.transform, false);
+            Stretch(stage);
+            var canvas = stage.transform;
+
+            // 배경과 장소 이름
+            var background = Panel("Background", canvas, Navy);
+            Stretch(background.rectTransform);
+            background.raycastTarget = false;
+
+            // 자아 연출: 배경 바로 위, 대사 창과 HUD 아래. 클릭은 막지 않는다.
+            var egoRoot = new GameObject("EgoOverlay", typeof(RectTransform)).GetComponent<RectTransform>();
+            egoRoot.SetParent(canvas, false);
+            Stretch(egoRoot);
+            var egoGlow = Overlay("EdgeGlow", egoRoot, fxSprites.FirstOrDefault(s => s.name == "ego_edge_glow"));
+            var egoMarks = Overlay("EdgeMarks", egoRoot, fxSprites.FirstOrDefault(s => s.name == "ego_edge_marks"));
+            var drift = new GameObject("Drift", typeof(RectTransform)).GetComponent<RectTransform>();
+            drift.SetParent(egoRoot, false);
+            Stretch(drift);
+            var ego = egoRoot.gameObject.AddComponent<EgoBandPresenter>();
+
+            var location = Text("LocationLabel", canvas, 28, Gray, TextAlignmentOptions.TopLeft);
+            Place(location.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(170, -56), new Vector2(900, 50));
+            // 메뉴 버튼: 터치 기기에서 일시정지를 여는 길 (PC에서는 Esc와 같다)
+            var hudMenu = MakeButton("MenuButton", canvas, "메뉴", 22, 48);
+            Place((RectTransform)hudMenu.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -20), new Vector2(120, 48), new Vector2(0, 1));
+
+            // 화면 아무 데나 클릭하면 진행
+            var advanceImg = Panel("AdvanceButton", canvas, new Color(0, 0, 0, 0));
+            Stretch(advanceImg.rectTransform);
+            var advanceButton = advanceImg.gameObject.AddComponent<Button>();
+            advanceButton.transition = Selectable.Transition.None;
+
+            // HUD
+            var hudText = Text("Hud", canvas, 28, Paper, TextAlignmentOptions.TopRight);
+            Place(hudText.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-72, -50), new Vector2(420, 170), new Vector2(1, 1));
+            var hud = hudText.gameObject.AddComponent<HudView>();
+
+            // 대사 창
+            var box = Panel("DialogueBox", canvas, new Color(Navy.r, Navy.g, Navy.b, 0.9f));
+            box.raycastTarget = false; // 클릭은 AdvanceButton이 받음
+            var boxRt = box.rectTransform;
+            boxRt.anchorMin = new Vector2(0, 0);
+            boxRt.anchorMax = new Vector2(1, 0);
+            boxRt.pivot = new Vector2(0.5f, 0);
+            boxRt.offsetMin = new Vector2(120, 40);
+            boxRt.offsetMax = new Vector2(-120, 300);
+            var speakerPanel = Panel("SpeakerPanel", box.transform, Hex("#14283D"));
+            speakerPanel.raycastTarget = false;
+            Place(speakerPanel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, 0), new Vector2(320, 54), new Vector2(0, 0.5f));
+            var speakerText = Text("Speaker", speakerPanel.transform, 26, Paper, TextAlignmentOptions.MidlineLeft);
+            speakerText.fontStyle = FontStyles.Bold;
+            Stretch(speakerText.rectTransform, new Vector2(22, 0), new Vector2(-12, 0));
+            var body = Text("Body", box.transform, 32, Paper, TextAlignmentOptions.TopLeft);
+            Stretch(body.rectTransform, new Vector2(60, 30), new Vector2(-60, -52));
+            var indicator = Text("ContinueIndicator", box.transform, 26, Teal, TextAlignmentOptions.BottomRight);
+            indicator.text = "▼";
+            Place(indicator.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-30, 20), new Vector2(60, 40), new Vector2(1, 0));
+            var dialogue = box.gameObject.AddComponent<DialogueView>();
+
+            // 선택지
+            var choiceRoot = new GameObject("Choices", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            choiceRoot.SetParent(canvas, false);
+            Place(choiceRoot, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-80, 60), new Vector2(640, 480), new Vector2(1, 0.5f));
+            Layout(choiceRoot.GetComponent<VerticalLayoutGroup>(), 14, TextAnchor.LowerCenter);
+            var choiceTemplate = MakeButton("ChoiceTemplate", choiceRoot, "선택지", 26, 76);
+            var timer = Text("Timer", choiceRoot, 56, Hex("#E0564B"), TextAlignmentOptions.Bottom);
+            timer.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            Place(timer.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, 10), new Vector2(200, 80), new Vector2(0.5f, 0));
+            timer.fontStyle = FontStyles.Bold;
+            var choices = choiceRoot.gameObject.AddComponent<ChoiceView>();
+
+            // 퍼즐 패널
+            // 왼쪽: 문양(GlyphView)과 그 아래 바이블 표기 / 오른쪽: 문제, 선택지, 피드백
+            var puzzleBg = Panel("PuzzlePanel", canvas, new Color(Navy.r, Navy.g, Navy.b, 0.96f));
+            Place(puzzleBg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 100), new Vector2(1440, 660));
+            var pt = puzzleBg.transform;
+            var pTitle = Text("Title", pt, 22, Teal, TextAlignmentOptions.TopLeft);
+            Place(pTitle.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -26), new Vector2(-80, 36), new Vector2(0.5f, 1));
+            var glyphView = BuildGlyphView(pt, glyphLibrary);
+            var pUtter = Text("Utterance", pt, 20, Gold, TextAlignmentOptions.Center);
+            Place(pUtter.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(40, 34), new Vector2(480, 64), new Vector2(0, 0));
+            var pPrompt = Text("Prompt", pt, 24, Gray, TextAlignmentOptions.TopLeft);
+            Column(pPrompt.rectTransform, -76, 90);
+            var options = new GameObject("Options", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            options.SetParent(pt, false);
+            Column(options, -180, 340);
+            Layout(options.GetComponent<VerticalLayoutGroup>(), 12, TextAnchor.UpperCenter);
+            var optionTemplate = MakeButton("OptionTemplate", options, "선택지", 24, 58);
+            var pFeedback = Text("Feedback", pt, 24, Paper, TextAlignmentOptions.Left);
+            Place(pFeedback.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 46), new Vector2(0, 40), new Vector2(0, 0));
+            pFeedback.rectTransform.offsetMin = new Vector2(580, 40);
+            pFeedback.rectTransform.offsetMax = new Vector2(-280, 90);
+            var sendButton = MakeButton("SendButton", pt, "보내기", 26, 60);
+            Place((RectTransform)sendButton.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-40, 30), new Vector2(200, 60), new Vector2(1, 0));
+            // 문양 아래에는 뜻을 적지 않는다. 도감을 열어 모양을 찾아보며 읽는다
+            var lexButton = MakeButton("LexiconButton", pt, "도감 (Tab)", 24, 52);
+            Place((RectTransform)lexButton.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -18), new Vector2(220, 52), new Vector2(1, 1));
+            var puzzle = puzzleBg.gameObject.AddComponent<PuzzlePresenter>();
+
+            // 이름 입력창 (3장 지안)
+            var nameBg = Panel("NameInputPanel", canvas, new Color(Navy.r, Navy.g, Navy.b, 0.96f));
+            Place(nameBg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 120), new Vector2(720, 200));
+            var field = TMP_DefaultControls.CreateInputField(new TMP_DefaultControls.Resources()).GetComponent<TMP_InputField>();
+            field.name = "InputField";
+            field.transform.SetParent(nameBg.transform, false);
+            Place((RectTransform)field.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-110, 0), new Vector2(420, 72));
+            field.GetComponent<Image>().color = Hex("#14283D");
+            foreach (var t in field.GetComponentsInChildren<TMP_Text>(true))
+            {
+                t.font = _font;
+                t.fontSize = 32;
+                t.color = Paper;
+                t.alignment = TextAlignmentOptions.MidlineLeft;
+            }
+            ((TMP_Text)field.placeholder).text = "";
+            field.characterLimit = 12;
+            field.caretColor = Teal;
+            field.customCaretColor = true;
+            var nameSubmit = MakeButton("SubmitButton", nameBg.transform, "부르기", 26, 72);
+            Place((RectTransform)nameSubmit.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(220, 0), new Vector2(180, 72));
+            var nameInput = nameBg.gameObject.AddComponent<NameInputView>();
+
+            // 번쩍임, 제목 카드
+            var flash = Panel("Flash", canvas, new Color(1, 1, 1, 0));
+            Stretch(flash.rectTransform);
+            flash.raycastTarget = false;
+            var title = Text("TitleCard", canvas, 64, Paper, TextAlignmentOptions.Center);
+            Stretch(title.rectTransform);
+            title.alpha = 0;
+            var screenFx = canvasGo.AddComponent<ScreenFx>();
+
+            // 메뉴 (Stage 밖: 화면 진동에 흔들리지 않게, 맨 위에 그린다)
+            hudMenu.transform.SetAsLastSibling(); // 화면 전체를 덮는 진행 버튼보다 위에서 눌리게
+            var menus = BuildMenus(canvasGo.transform, backgrounds, glyphLibrary);
+            Set(menus, "hudMenuButton", hudMenu);
+
+            // 이야기 진행
+            var storyGo = new GameObject("Story");
+            var runner = storyGo.AddComponent<StoryRunner>();
+            var controller = storyGo.AddComponent<GameController>();
+
+            // 소리
+            var soundGo = new GameObject("Audio");
+            var sound = soundGo.AddComponent<AudioDirector>();
+            Set(sound, "library", soundLibrary);
+            Set(controller, "sound", sound);
+
+            // 참조 연결
+            Set(runner, "compiledInk", ink);
+            Set(hud, "runner", runner);
+            Set(hud, "gaugeText", hudText);
+            Set(dialogue, "speakerPanel", speakerPanel.gameObject);
+            Set(dialogue, "speakerText", speakerText);
+            Set(dialogue, "bodyText", body);
+            Set(dialogue, "continueIndicator", indicator.gameObject);
+            Set(choices, "container", choiceRoot);
+            Set(choices, "template", choiceTemplate);
+            Set(choices, "timerText", timer);
+            Set(puzzle, "titleText", pTitle);
+            Set(puzzle, "utteranceText", pUtter);
+            Set(puzzle, "promptText", pPrompt);
+            Set(puzzle, "feedbackText", pFeedback);
+            Set(puzzle, "optionContainer", options);
+            Set(puzzle, "optionTemplate", optionTemplate);
+            Set(puzzle, "sendButton", sendButton);
+            Set(puzzle, "lexiconButton", lexButton);
+            Set(puzzle, "glyphView", glyphView);
+            Set(nameInput, "inputField", field);
+            Set(nameInput, "submitButton", nameSubmit);
+            Set(screenFx, "background", background);
+            Set(screenFx, "locationLabel", location);
+            Set(screenFx, "flash", flash);
+            Set(screenFx, "titleCard", title);
+            Set(screenFx, "shakeTarget", stage);
+            SetArray(screenFx, "backgrounds", backgrounds);
+            Set(ego, "runner", runner);
+            Set(ego, "edgeGlow", egoGlow);
+            Set(ego, "edgeMarks", egoMarks);
+            Set(ego, "driftRoot", drift);
+            Set(ego, "library", glyphLibrary);
+            Set(controller, "runner", runner);
+            Set(controller, "dialogue", dialogue);
+            Set(controller, "choices", choices);
+            Set(controller, "puzzle", puzzle);
+            Set(controller, "nameInput", nameInput);
+            Set(controller, "screenFx", screenFx);
+            Set(controller, "advanceButton", advanceButton);
+            Set(controller, "menus", menus);
+            Set(menus, "game", controller);
+            SetArray(controller, "puzzles", puzzles);
+
+            // 참조가 빈 값으로 저장되면 소리·문양·퍼즐이 조용히 사라지므로 여기서 알린다
+            int lostPuzzles = puzzles.Count(p => p == null);
+            if (lostPuzzles > 0 || (glyphLibrary == null && LoadSprites(GlyphArt).Length > 0) || soundLibrary == null)
+                Debug.LogError($"[Build Game Scene] 에셋 참조가 비었습니다 (퍼즐 {lostPuzzles}개, 문양 묶음 {(glyphLibrary == null ? "없음" : "있음")}, 소리 묶음 {(soundLibrary == null ? "없음" : "있음")}). 메뉴를 한 번 더 눌러 주세요.");
+            else
+                Debug.Log($"[Build Game Scene] 퍼즐 {puzzles.Length}개, 효과음 {soundLibrary.sfx.Length}개, 환경음 {soundLibrary.ambience.Length}개, 음악 {soundLibrary.music.Length}곡 연결");
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AddToBuildSettings(ScenePath);
+            Debug.Log($"[Build Game Scene] {ScenePath} 생성 완료. 퍼즐 {puzzles.Length}개, 배경 {backgrounds.Length}장 연결. ▶ 버튼으로 1장부터 플레이할 수 있습니다. (F9: 자아 위험 화면 미리보기)");
+        }
+
+        // ── 준비물 ─────────────────────────────
+
+        static bool EnsureTmpResources()
+        {
+            if (Resources.Load<TMP_Settings>("TMP Settings") != null) return true;
+            TMP_PackageResourceImporter.ImportResources(true, false, false);
+            Debug.LogWarning("[Build Game Scene] TextMeshPro 기본 리소스를 가져오는 중입니다. 가져오기가 끝나면 메뉴를 한 번 더 실행하세요.");
+            return false;
+        }
+
+        static TMP_FontAsset EnsureFontAsset()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath);
+            if (existing != null) return existing;
+
+            if (!File.Exists(FontFile))
+            {
+                string src = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "malgun.ttf");
+                if (!File.Exists(src))
+                {
+                    Debug.LogError("[Build Game Scene] 한글 폰트(malgun.ttf)를 찾지 못했습니다. " + FontDir + "에 한글 TTF를 넣고 FontFile 경로를 바꾸세요.");
+                    return null;
+                }
+                Directory.CreateDirectory(FontDir);
+                File.Copy(src, FontFile);
+                AssetDatabase.ImportAsset(FontFile);
+            }
+
+            var source = AssetDatabase.LoadAssetAtPath<Font>(FontFile);
+            var fontAsset = TMP_FontAsset.CreateFontAsset(source, 90, 9, GlyphRenderMode.SDFAA, 2048, 2048,
+                                                          AtlasPopulationMode.Dynamic, true);
+            fontAsset.name = "UI Font SDF";
+            AssetDatabase.CreateAsset(fontAsset, FontAssetPath);
+            fontAsset.atlasTextures[0].name = "UI Font SDF Atlas";
+            AssetDatabase.AddObjectToAsset(fontAsset.atlasTextures[0], fontAsset);
+            fontAsset.material.name = "UI Font SDF Material";
+            AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+            AssetDatabase.SaveAssets();
+            return fontAsset;
+        }
+
+        // ── 그래픽 ─────────────────────────────
+
+        /// <summary>폴더의 PNG를 모두 스프라이트로 불러온다. 스프라이트가 아니면 설정을 고쳐 다시 가져온다.</summary>
+        // ── 메뉴: 시작 화면, 일시정지, 저장/불러오기, 설정 ─────────────────────────────
+
+        static MenuController BuildMenus(Transform root, Sprite[] backgrounds, GlyphLibrary library)
+        {
+            var menuRoot = new GameObject("Menus", typeof(RectTransform)).GetComponent<RectTransform>();
+            menuRoot.SetParent(root, false);
+            Stretch(menuRoot);
+            var menus = menuRoot.gameObject.AddComponent<MenuController>();
+
+            // 시작 화면
+            var title = Panel("TitlePanel", menuRoot, Color.white);
+            Stretch(title.rectTransform);
+            title.sprite = backgrounds.FirstOrDefault(b => b.name == "bg_resonance_room");
+            if (title.sprite == null) title.color = Navy;
+            var shade = Panel("Shade", title.transform, new Color(Navy.r, Navy.g, Navy.b, 0.6f));
+            Stretch(shade.rectTransform);
+            var emblem = Panel("Emblem", title.transform, new Color(Teal.r, Teal.g, Teal.b, 0.55f));
+            emblem.sprite = library != null ? library.CoreSprite(CoreGlyph.Echo) : null;
+            emblem.preserveAspect = true;
+            emblem.raycastTarget = false;
+            if (emblem.sprite == null) emblem.enabled = false;
+            Place(emblem.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -80), new Vector2(200, 200), new Vector2(0, 1));
+            var gameTitle = Text("GameTitle", title.transform, 104, Paper, TextAlignmentOptions.TopLeft);
+            gameTitle.text = "마지막 번역가";
+            gameTitle.fontStyle = FontStyles.Bold;
+            Place(gameTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -290), new Vector2(1000, 140), new Vector2(0, 1));
+            var tagline = Text("Tagline", title.transform, 30, Gray, TextAlignmentOptions.TopLeft);
+            tagline.text = "서로 완전히 이해하려면 나를 잃어야 하는가?";
+            Place(tagline.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(166, -440), new Vector2(1200, 50), new Vector2(0, 1));
+            // 버튼 묶음 위끝(아래에서 100 + 368 = 468)이 한 줄 소개(위에서 490)와 120px쯤 떨어지게
+            var titleCol = VColumn("Buttons", title.transform, new Vector2(160, 100), 440, 12);
+            var tContinue = MakeButton("Continue", titleCol, "이어하기", 28, 64);
+            var tNew = MakeButton("NewGame", titleCol, "새로 시작", 28, 64);
+            var tLoad = MakeButton("Load", titleCol, "불러오기", 28, 64);
+            var tSettings = MakeButton("Settings", titleCol, "설정", 28, 64);
+            var tQuit = MakeButton("Quit", titleCol, "끝내기", 28, 64);
+            // 기록 묶음: 주 버튼 줄 오른쪽, 아래끝을 맞춘다
+            var extraCol = VColumn("Records", title.transform, new Vector2(640, 100), 320, 12);
+            var tEndings = MakeButton("Endings", extraCol, "엔딩 기록", 26, 64);
+            var tLexicon = MakeButton("Lexicon", extraCol, "공명어 도감", 26, 64);
+            var tPeople = MakeButton("People", extraCol, "인물 기록", 26, 64);
+            var note = Text("Note", title.transform, 24, Teal, TextAlignmentOptions.BottomRight);
+            Place(note.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-72, 56), new Vector2(600, 40), new Vector2(1, 0));
+
+            // 일시정지
+            var pause = Dim("PausePanel", menuRoot);
+            var pHead = Text("Heading", pause.transform, 44, Paper, TextAlignmentOptions.Center);
+            pHead.text = "일시정지";
+            Place(pHead.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 260), new Vector2(600, 70));
+            var pauseCol = new GameObject("Buttons", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            pauseCol.SetParent(pause.transform, false);
+            Place(pauseCol, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -70), new Vector2(460, 532));
+            Layout(pauseCol.GetComponent<VerticalLayoutGroup>(), 12, TextAnchor.MiddleCenter);
+            var pResume = MakeButton("Resume", pauseCol, "계속하기", 28, 64);
+            var pSave = MakeButton("Save", pauseCol, "저장하기", 28, 64);
+            var pLoad = MakeButton("Load", pauseCol, "불러오기", 28, 64);
+            var pLexicon = MakeButton("Lexicon", pauseCol, "공명어 도감", 28, 64);
+            var pPeople = MakeButton("People", pauseCol, "인물 기록", 28, 64);
+            var pSettings = MakeButton("Settings", pauseCol, "설정", 28, 64);
+            var pTitle = MakeButton("ToTitle", pauseCol, "시작 화면으로", 28, 64);
+
+            // 저장/불러오기
+            var slotPanel = Dim("SlotPanel", menuRoot);
+            var sHead = Text("Heading", slotPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
+            Place(sHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-560, -70), new Vector2(1120, 70), new Vector2(0, 1));
+            var slotList = new GameObject("Slots", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            slotList.SetParent(slotPanel.transform, false);
+            Place(slotList, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(1120, 780), new Vector2(0.5f, 1));
+            Layout(slotList.GetComponent<VerticalLayoutGroup>(), 10, TextAnchor.UpperCenter);
+            var slotTemplate = MakeButton("SlotTemplate", slotList, "슬롯", 26, 100);
+            var slotLabel = slotTemplate.GetComponentInChildren<TextMeshProUGUI>();
+            slotLabel.alignment = TextAlignmentOptions.MidlineLeft;
+            slotLabel.richText = true;
+            Stretch(slotLabel.rectTransform, new Vector2(30, 6), new Vector2(-30, -6));
+            var sBack = MakeButton("Back", slotPanel.transform, "돌아가기 (Esc)", 26, 64);
+            Place((RectTransform)sBack.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(560, 60), new Vector2(300, 64), new Vector2(1, 0));
+            var slotView = slotPanel.gameObject.AddComponent<SlotListView>();
+            Set(slotView, "heading", sHead);
+            Set(slotView, "container", slotList);
+            Set(slotView, "template", slotTemplate);
+            Set(slotView, "backButton", sBack);
+
+            // 설정
+            var setPanel = Dim("SettingsPanel", menuRoot);
+            var gHead = Text("Heading", setPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
+            gHead.text = "설정";
+            Place(gHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-480, -70), new Vector2(960, 70), new Vector2(0, 1));
+            var rows = new GameObject("Rows", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            rows.SetParent(setPanel.transform, false);
+            Place(rows, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(960, 590), new Vector2(0.5f, 1));
+            Layout(rows.GetComponent<VerticalLayoutGroup>(), 8, TextAnchor.UpperCenter);
+            var row = SettingRow(rows);
+            var help = Text("Help", setPanel.transform, 24, Gray, TextAlignmentOptions.TopLeft);
+            Place(help.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-480, -775), new Vector2(960, 80), new Vector2(0, 1));
+            var gReset = MakeButton("Reset", setPanel.transform, "기본값으로", 26, 64);
+            Place((RectTransform)gReset.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-480, 60), new Vector2(260, 64), new Vector2(0, 0));
+            var gBack = MakeButton("Back", setPanel.transform, "돌아가기 (Esc)", 26, 64);
+            Place((RectTransform)gBack.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(480, 60), new Vector2(300, 64), new Vector2(1, 0));
+            var settingsView = setPanel.gameObject.AddComponent<SettingsView>();
+            Set(settingsView, "container", rows);
+            Set(settingsView, "rowTemplate", row);
+            Set(settingsView, "helpText", help);
+            Set(settingsView, "resetButton", gReset);
+            Set(settingsView, "backButton", gBack);
+            // 시작 화면에서 연 설정에서만 보인다
+            var gErase = MakeButton("Erase", setPanel.transform, "모든 기록 지우기", 26, 64);
+            gErase.GetComponentInChildren<TextMeshProUGUI>().color = Hex("#E0564B");
+            Place((RectTransform)gErase.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-200, 60), new Vector2(320, 64), new Vector2(0, 0));
+            Set(settingsView, "eraseButton", gErase);
+
+            // 엔딩 기록
+            var endPanel = Dim("EndingsPanel", menuRoot);
+            var eHead = Text("Heading", endPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
+            eHead.richText = true;
+            Place(eHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-560, -70), new Vector2(1120, 70), new Vector2(0, 1));
+            var cards = new GameObject("Cards", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            cards.SetParent(endPanel.transform, false);
+            Place(cards, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(1120, 760), new Vector2(0.5f, 1));
+            Layout(cards.GetComponent<VerticalLayoutGroup>(), 14, TextAnchor.UpperCenter);
+            var card = Panel("CardTemplate", cards, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.85f));
+            card.gameObject.AddComponent<LayoutElement>().preferredHeight = 136;
+            card.raycastTarget = false;
+            var cardLabel = Text("Label", card.transform, 28, Paper, TextAlignmentOptions.MidlineLeft);
+            cardLabel.richText = true;
+            Stretch(cardLabel.rectTransform, new Vector2(36, 10), new Vector2(-36, -10));
+            var eBack = MakeButton("Back", endPanel.transform, "돌아가기 (Esc)", 26, 64);
+            Place((RectTransform)eBack.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(560, 60), new Vector2(300, 64), new Vector2(1, 0));
+            var endingsView = endPanel.gameObject.AddComponent<EndingsView>();
+            Set(endingsView, "heading", eHead);
+            Set(endingsView, "container", cards);
+            Set(endingsView, "cardTemplate", card.rectTransform);
+            Set(endingsView, "backButton", eBack);
+
+            // 인물 기록: 두 줄 격자, 만난 순서대로
+            var pplPanel = Dim("PeoplePanel", menuRoot);
+            var ppHead = Text("Heading", pplPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
+            ppHead.richText = true;
+            Place(ppHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-560, -70), new Vector2(1120, 70), new Vector2(0, 1));
+            var ppGrid = new GameObject("Cards", typeof(RectTransform), typeof(GridLayoutGroup)).GetComponent<RectTransform>();
+            ppGrid.SetParent(pplPanel.transform, false);
+            Place(ppGrid, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(1120, 760), new Vector2(0.5f, 1));
+            var grid = ppGrid.GetComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(553, 132);
+            grid.spacing = new Vector2(14, 14);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 2;
+            var ppCard = Panel("CardTemplate", ppGrid, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.85f));
+            ppCard.raycastTarget = false;
+            var ppLabel = Text("Label", ppCard.transform, 26, Paper, TextAlignmentOptions.MidlineLeft);
+            ppLabel.richText = true;
+            Stretch(ppLabel.rectTransform, new Vector2(28, 8), new Vector2(-28, -8));
+            var ppBack = MakeButton("Back", pplPanel.transform, "돌아가기 (Esc)", 26, 64);
+            Place((RectTransform)ppBack.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(560, 60), new Vector2(300, 64), new Vector2(1, 0));
+            var peopleView = pplPanel.gameObject.AddComponent<PeopleView>();
+            Set(peopleView, "heading", ppHead);
+            Set(peopleView, "container", ppGrid);
+            Set(peopleView, "cardTemplate", ppCard.rectTransform);
+            Set(peopleView, "backButton", ppBack);
+
+            // 공명어 도감: 왼쪽 탭과 칸 / 오른쪽 문양과 뜻
+            var lexPanel = Dim("LexiconPanel", menuRoot);
+            lexPanel.color = Navy; // 퍼즐 위에 열리므로 뒤가 비치지 않게
+            var lHead = Text("Heading", lexPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
+            lHead.richText = true;
+            Place(lHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -60), new Vector2(1000, 70), new Vector2(0, 1));
+            var lGuide = Text("Guide", lexPanel.transform, 22, Gray, TextAlignmentOptions.TopLeft);
+            Place(lGuide.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -132), new Vector2(1600, 36), new Vector2(0, 1));
+            var tabs = new GameObject("Tabs", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
+            tabs.SetParent(lexPanel.transform, false);
+            Place(tabs, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -186), new Vector2(810, 60), new Vector2(0, 1));
+            var hl = tabs.GetComponent<HorizontalLayoutGroup>();
+            hl.spacing = 10;
+            hl.childControlWidth = hl.childControlHeight = true;
+            hl.childForceExpandWidth = hl.childForceExpandHeight = true;
+            var tabTemplate = MakeButton("TabTemplate", tabs, "탭", 26, 60);
+            tabTemplate.GetComponentInChildren<TextMeshProUGUI>().richText = true;
+            var gridRt = new GameObject("Entries", typeof(RectTransform), typeof(GridLayoutGroup)).GetComponent<RectTransform>();
+            gridRt.SetParent(lexPanel.transform, false);
+            Place(gridRt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -266), new Vector2(810, 640), new Vector2(0, 1));
+            var gl = gridRt.GetComponent<GridLayoutGroup>();
+            gl.cellSize = new Vector2(124, 124);
+            gl.spacing = new Vector2(10, 10);
+            gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            gl.constraintCount = 6;
+            // 칸: 위에 모양, 아래에 이름 (모양으로 찾는 사전)
+            var entryTemplate = MakeButton("EntryTemplate", gridRt, "[빛]", 20, 124);
+            var entryLabel = entryTemplate.GetComponentInChildren<TextMeshProUGUI>();
+            Place(entryLabel.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 4), new Vector2(-8, 28), new Vector2(0.5f, 0));
+            var entryIcon = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            entryIcon.transform.SetParent(entryTemplate.transform, false);
+            Place(entryIcon.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(84, 84), new Vector2(0.5f, 1));
+            entryIcon.preserveAspect = true;
+            entryIcon.raycastTarget = false;
+            var detail = Panel("Detail", lexPanel.transform, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.85f));
+            Place(detail.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(60, -186), new Vector2(740, 714), new Vector2(0, 1));
+            var lexGlyph = BuildGlyphView(detail.transform, library);
+            Place((RectTransform)lexGlyph.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -36), new Vector2(270, 270), new Vector2(0.5f, 1));
+            var glyphGroup = lexGlyph.gameObject.AddComponent<CanvasGroup>();
+            glyphGroup.blocksRaycasts = false;
+            // 오른쪽 위: 해석 노트 (고를 때마다 큰 문양에 겹쳐짐)
+            var noteTitle = Text("NoteTitle", detail.transform, 22, Gold, TextAlignmentOptions.TopLeft);
+            noteTitle.text = "해석 노트";
+            Place(noteTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -18), new Vector2(200, 32), new Vector2(0, 1));
+            var noteClear = MakeButton("Clear", detail.transform, "비우기", 20, 44);
+            Place((RectTransform)noteClear.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-16, -16), new Vector2(130, 44), new Vector2(1, 1));
+            var noteLayers = Text("Layers", detail.transform, 20, Paper, TextAlignmentOptions.Top);
+            noteLayers.richText = true;
+            Place(noteLayers.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -318), new Vector2(-40, 30), new Vector2(0.5f, 1));
+            var noteReading = Text("Reading", detail.transform, 28, Paper, TextAlignmentOptions.Top);
+            noteReading.richText = true;
+            Place(noteReading.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -354), new Vector2(-60, 76), new Vector2(0.5f, 1));
+            var noteMatch = Text("Match", detail.transform, 22, Teal, TextAlignmentOptions.Top);
+            Place(noteMatch.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -432), new Vector2(-60, 30), new Vector2(0.5f, 1));
+            var divider = Panel("Divider", detail.transform, new Color(Gray.r, Gray.g, Gray.b, 0.35f));
+            Place(divider.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -472), new Vector2(-80, 2), new Vector2(0.5f, 1));
+            // 아래: 방금 고른 칸
+            var lName = Text("Name", detail.transform, 34, Paper, TextAlignmentOptions.TopLeft);
+            lName.fontStyle = FontStyles.Bold;
+            Place(lName.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -488), new Vector2(300, 46), new Vector2(0, 1));
+            var lFamily = Text("Family", detail.transform, 22, Teal, TextAlignmentOptions.TopRight);
+            Place(lFamily.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -496), new Vector2(360, 34), new Vector2(1, 1));
+            var lMeaning = Text("Meaning", detail.transform, 24, Paper, TextAlignmentOptions.TopLeft);
+            Place(lMeaning.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -542), new Vector2(-80, 86), new Vector2(0.5f, 1));
+            var lRecord = Text("Record", detail.transform, 20, Gray, TextAlignmentOptions.TopLeft);
+            lRecord.richText = true;
+            Place(lRecord.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -634), new Vector2(-80, 64), new Vector2(0.5f, 1));
+            // 퍼즐에서 열었을 때: 노트 문양 오른쪽에 지금 울림을 같은 크기로 (나란히 비교)
+            var current = new GameObject("Current", typeof(RectTransform)).GetComponent<RectTransform>();
+            current.SetParent(detail.transform, false);
+            Place(current, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(175, -36), new Vector2(270, 270), new Vector2(0.5f, 1));
+            var curGlyph = BuildGlyphView(current, library);
+            Stretch((RectTransform)curGlyph.transform);
+            var curLabel = Text("Label", current, 20, Gold, TextAlignmentOptions.Bottom);
+            curLabel.text = "지금 울림";
+            Place(curLabel.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, -6), new Vector2(200, 28), new Vector2(0.5f, 0));
+            var noteLabel = Text("NoteLabel", lexGlyph.transform, 20, Gold, TextAlignmentOptions.Bottom);
+            noteLabel.text = "내가 맞춘 모양";
+            Place(noteLabel.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, -6), new Vector2(200, 28), new Vector2(0.5f, 0));
+            current.gameObject.SetActive(false);
+            var lBack = MakeButton("Back", lexPanel.transform, "돌아가기 (Esc)", 26, 64);
+            Place((RectTransform)lBack.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(800, 60), new Vector2(300, 64), new Vector2(1, 0));
+            var lexiconView = lexPanel.gameObject.AddComponent<LexiconView>();
+            Set(lexiconView, "heading", lHead);
+            Set(lexiconView, "guide", lGuide);
+            Set(lexiconView, "currentGlyph", library != null ? curGlyph : null);
+            Set(lexiconView, "currentRoot", current.gameObject);
+            Set(lexiconView, "noteLayers", noteLayers);
+            Set(lexiconView, "noteReading", noteReading);
+            Set(lexiconView, "noteMatch", noteMatch);
+            Set(lexiconView, "noteClear", noteClear);
+            Set(lexiconView, "library", library);
+            Set(lexiconView, "tabContainer", tabs);
+            Set(lexiconView, "tabTemplate", tabTemplate);
+            Set(lexiconView, "grid", gridRt);
+            Set(lexiconView, "entryTemplate", entryTemplate);
+            Set(lexiconView, "glyph", library != null ? lexGlyph : null);
+            Set(lexiconView, "glyphGroup", glyphGroup);
+            Set(lexiconView, "entryName", lName);
+            Set(lexiconView, "entryFamily", lFamily);
+            Set(lexiconView, "entryMeaning", lMeaning);
+            Set(lexiconView, "entryRecord", lRecord);
+            Set(lexiconView, "backButton", lBack);
+
+            // 알림 한 줄
+            var toast = Text("Toast", menuRoot, 28, Gold, TextAlignmentOptions.Center);
+            Place(toast.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(1000, 50), new Vector2(0.5f, 1));
+
+            Set(menus, "titlePanel", title.gameObject);
+            Set(menus, "titleContinue", tContinue);
+            Set(menus, "titleNew", tNew);
+            Set(menus, "titleLoad", tLoad);
+            Set(menus, "titleSettings", tSettings);
+            Set(menus, "titleQuit", tQuit);
+            Set(menus, "titleNote", note);
+            Set(menus, "titleEndings", tEndings);
+            Set(menus, "titleLexicon", tLexicon);
+            Set(menus, "endings", endingsView);
+            Set(menus, "titlePeople", tPeople);
+            Set(menus, "pausePeople", pPeople);
+            Set(menus, "people", peopleView);
+            Set(menus, "lexicon", lexiconView);
+            Set(menus, "pausePanel", pause.gameObject);
+            Set(menus, "pauseResume", pResume);
+            Set(menus, "pauseSave", pSave);
+            Set(menus, "pauseLoad", pLoad);
+            Set(menus, "pauseSettings", pSettings);
+            Set(menus, "pauseTitle", pTitle);
+            Set(menus, "pauseLexicon", pLexicon);
+            Set(menus, "slots", slotView);
+            Set(menus, "settings", settingsView);
+            Set(menus, "toast", toast);
+
+            pause.gameObject.SetActive(false);
+            slotPanel.gameObject.SetActive(false);
+            setPanel.gameObject.SetActive(false);
+            endPanel.gameObject.SetActive(false);
+            pplPanel.gameObject.SetActive(false);
+            lexPanel.gameObject.SetActive(false);
+            return menus;
+        }
+
+        /// <summary>화면 전체를 덮는 어두운 판 (뒤의 클릭을 막는다).</summary>
+        static Image Dim(string name, Transform parent)
+        {
+            var img = Panel(name, parent, new Color(Navy.r, Navy.g, Navy.b, 0.94f));
+            Stretch(img.rectTransform);
+            return img;
+        }
+
+        /// <summary>왼쪽 아래에 붙는 세로 버튼 줄.</summary>
+        static RectTransform VColumn(string name, Transform parent, Vector2 bottomLeft, float width, float spacing)
+        {
+            var col = new GameObject(name, typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            col.SetParent(parent, false);
+            Place(col, Vector2.zero, Vector2.zero, bottomLeft, new Vector2(width, 370), Vector2.zero);
+            Layout(col.GetComponent<VerticalLayoutGroup>(), spacing, TextAnchor.LowerLeft);
+            return col;
+        }
+
+        /// <summary>설정 한 줄: 제목 · ◀ · 값 · ▶ (SettingsView가 복제해 쓴다).</summary>
+        static RectTransform SettingRow(Transform parent)
+        {
+            var row = Panel("RowTemplate", parent, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.8f));
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = 66;
+            var t = Text("Title", row.transform, 28, Paper, TextAlignmentOptions.MidlineLeft);
+            Place(t.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(36, 0), new Vector2(420, 0), new Vector2(0, 0.5f));
+            var prev = MakeButton("Prev", row.transform, "◀", 26, 56);
+            Place((RectTransform)prev.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-370, 0), new Vector2(64, 56), new Vector2(1, 0.5f));
+            var v = Text("Value", row.transform, 28, Teal, TextAlignmentOptions.Center);
+            Place(v.rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-100, 0), new Vector2(260, 56), new Vector2(1, 0.5f));
+            var next = MakeButton("Next", row.transform, "▶", 26, 56);
+            Place((RectTransform)next.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(64, 56), new Vector2(1, 0.5f));
+            return row.rectTransform;
+        }
+
+        static Image Overlay(string name, Transform parent, Sprite sprite)
+        {
+            var img = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            img.transform.SetParent(parent, false);
+            Stretch(img.rectTransform);
+            img.sprite = sprite;
+            img.color = new Color(Teal.r, Teal.g, Teal.b, 0f);
+            img.raycastTarget = false;
+            img.enabled = false;
+            if (sprite == null)
+                Debug.LogWarning("[Build Game Scene] " + name + " 그림이 없습니다. python Tools/ArtGen/gen_ego_fx.py 로 만드세요.");
+            return img;
+        }
+
+        static Sprite[] LoadSprites(string folder)
+        {
+            if (!AssetDatabase.IsValidFolder(folder)) return new Sprite[0];
+            var list = new System.Collections.Generic.List<Sprite>();
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { folder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (ti != null && ti.textureType != TextureImporterType.Sprite)
+                {
+                    ti.textureType = TextureImporterType.Sprite;
+                    ti.SaveAndReimport();
+                }
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite != null) list.Add(sprite);
+            }
+            return list.OrderBy(s => s.name).ToArray();
+        }
+
+        /// <summary>Art/Glyphs의 스프라이트로 GlyphLibrary 에셋을 만들거나 다시 채운다.</summary>
+        static GlyphLibrary EnsureGlyphLibrary()
+        {
+            var sprites = LoadSprites(GlyphArt);
+            if (sprites.Length == 0)
+            {
+                Debug.LogWarning("[Build Game Scene] 문양 그림이 없습니다. python Tools/ArtGen/gen_glyphs.py 를 실행하세요. 퍼즐은 글자로만 표시됩니다.");
+                return null;
+            }
+            Sprite Find(string name) => sprites.FirstOrDefault(s => s.name == name);
+
+            var lib = AssetDatabase.LoadAssetAtPath<GlyphLibrary>(GlyphLibraryPath);
+            if (lib == null)
+            {
+                lib = ScriptableObject.CreateInstance<GlyphLibrary>();
+                AssetDatabase.CreateAsset(lib, GlyphLibraryPath);
+            }
+            var names = Enum.GetNames(typeof(CoreGlyph));
+            lib.cores = new Sprite[names.Length];
+            for (int i = 0; i < names.Length; i++)
+                lib.cores[i] = Find($"core_{i:00}_{names[i]}");
+            lib.rims = new[] { Find("rim_Here"), Find("rim_Near"), Find("rim_There") };
+            lib.flows = new[] { Find("flow_Approach"), Find("flow_Stay"), Find("flow_Spread"), Find("flow_Return") };
+            lib.rings = new[] { Find("ring_1"), Find("ring_2"), Find("ring_3"), Find("ring_4") };
+            EditorUtility.SetDirty(lib);
+            AssetDatabase.SaveAssets();
+
+            int missing = lib.cores.Count(s => s == null) + lib.rims.Count(s => s == null) + lib.flows.Count(s => s == null) + lib.rings.Count(s => s == null);
+            if (missing > 0) Debug.LogWarning($"[Build Game Scene] 문양 스프라이트 {missing}개를 찾지 못했습니다. gen_glyphs.py를 다시 실행하세요.");
+            return lib;
+        }
+
+        /// <summary>Audio/의 WAV로 SoundLibrary 에셋을 만들거나 다시 채운다.</summary>
+        static SoundLibrary EnsureSoundLibrary()
+        {
+            AudioClip[] Load(string folder)
+            {
+                if (!AssetDatabase.IsValidFolder(folder)) return new AudioClip[0];
+                return AssetDatabase.FindAssets("t:AudioClip", new[] { folder })
+                    .Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g)))
+                    .Where(c => c != null).OrderBy(c => c.name).ToArray();
+            }
+            var lib = AssetDatabase.LoadAssetAtPath<SoundLibrary>(SoundLibraryPath);
+            if (lib == null)
+            {
+                lib = ScriptableObject.CreateInstance<SoundLibrary>();
+                AssetDatabase.CreateAsset(lib, SoundLibraryPath);
+            }
+            lib.sfx = Load(AudioRoot + "/SFX");
+            lib.ambience = Load(AudioRoot + "/Ambience");
+            lib.music = Load(AudioRoot + "/BGM");
+            EditorUtility.SetDirty(lib);
+            AssetDatabase.SaveAssets();
+            if (lib.sfx.Length == 0)
+                Debug.LogWarning("[Build Game Scene] 소리가 없습니다. python Tools/AudioGen/gen_audio.py 를 실행하세요. 소리 없이도 플레이할 수 있습니다.");
+            return lib;
+        }
+
+        /// <summary>퍼즐 패널 왼쪽의 문양. 모든 층이 같은 크기라 겹치기만 하면 된다.</summary>
+        static GlyphView BuildGlyphView(Transform parent, GlyphLibrary library)
+        {
+            var root = new GameObject("GlyphView", typeof(RectTransform)).GetComponent<RectTransform>();
+            root.SetParent(parent, false);
+            Place(root, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(50, 30), new Vector2(460, 460), new Vector2(0, 0.5f));
+
+            Image Layer(string name, Transform p)
+            {
+                var img = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                img.transform.SetParent(p, false);
+                Stretch(img.rectTransform);
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+                img.enabled = false;
+                return img;
+            }
+
+            var rings = new Image[4];
+            for (int i = 0; i < 4; i++) rings[i] = Layer($"Ring{i + 1}", root);
+            var rim = Layer("Rim", root);
+            var rimSecond = Layer("RimSecond", root);
+            var flow = Layer("Flow", root);
+            var tremble = new GameObject("Tremble", typeof(RectTransform)).GetComponent<RectTransform>();
+            tremble.SetParent(root, false);
+            Stretch(tremble);
+            var coreA = Layer("CoreA", tremble);
+            var coreB = Layer("CoreB", tremble);
+
+            var view = root.gameObject.AddComponent<GlyphView>();
+            Set(view, "library", library);
+            Set(view, "coreA", coreA);
+            Set(view, "coreB", coreB);
+            Set(view, "rim", rim);
+            Set(view, "rimSecond", rimSecond);
+            Set(view, "flow", flow);
+            Set(view, "trembleTarget", tremble);
+            SetArray(view, "rings", rings);
+            if (library == null) root.gameObject.SetActive(false);
+            return view;
+        }
+
+        /// <summary>퍼즐 패널 오른쪽 칸 (왼쪽 580px는 문양 자리).</summary>
+        static void Column(RectTransform rt, float top, float height)
+        {
+            rt.anchorMin = new Vector2(0, 1);
+            rt.anchorMax = new Vector2(1, 1);
+            rt.pivot = new Vector2(0.5f, 1);
+            rt.offsetMin = new Vector2(580, top - height);
+            rt.offsetMax = new Vector2(-60, top);
+        }
+
+        static void AddToBuildSettings(string path)
+        {
+            var list = EditorBuildSettings.scenes.ToList();
+            if (list.Any(s => s.path == path)) return;
+            list.Insert(0, new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = list.ToArray();
+        }
+
+        // ── UI 도우미 ─────────────────────────────
+
+        static Image Panel(string name, Transform parent, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.color = color;
+            return img;
+        }
+
+        static TextMeshProUGUI Text(string name, Transform parent, float size, Color color, TextAlignmentOptions align)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(parent, false);
+            var t = go.GetComponent<TextMeshProUGUI>();
+            t.font = _font;
+            t.fontSize = size;
+            t.color = color;
+            t.alignment = align;
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        static Button MakeButton(string name, Transform parent, string label, float size, float height)
+        {
+            var img = Panel(name, parent, new Color(Navy.r, Navy.g, Navy.b, 0.85f));
+            var outline = img.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(Gray.r, Gray.g, Gray.b, 0.5f);
+            outline.effectDistance = new Vector2(2, -2);
+            var le = img.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = height;
+            var button = img.gameObject.AddComponent<Button>();
+            img.gameObject.AddComponent<ButtonSound>();
+            var colors = button.colors;
+            colors.highlightedColor = new Color(0.75f, 1f, 0.97f);
+            colors.pressedColor = Teal;
+            button.colors = colors;
+            var text = Text("Label", img.transform, size, Paper, TextAlignmentOptions.Center);
+            text.text = label;
+            Stretch(text.rectTransform, new Vector2(16, 0), new Vector2(-16, 0));
+            return button;
+        }
+
+        static void Layout(VerticalLayoutGroup g, float spacing, TextAnchor align)
+        {
+            g.spacing = spacing;
+            g.childAlignment = align;
+            g.childControlWidth = true;
+            g.childControlHeight = true;
+            g.childForceExpandWidth = true;
+            g.childForceExpandHeight = false;
+        }
+
+        static void Stretch(RectTransform rt) => Stretch(rt, Vector2.zero, Vector2.zero);
+
+        static void Stretch(RectTransform rt, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+        }
+
+        static void Place(RectTransform rt, Vector2 anchorMin, Vector2 anchorMax, Vector2 pos, Vector2 size, Vector2? pivot = null)
+        {
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = pivot ?? (anchorMin == anchorMax ? anchorMin : new Vector2(0.5f, 0.5f));
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+        }
+
+        static void Set(Object target, string field, Object value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null) throw new Exception($"{target.GetType().Name}에 {field} 필드가 없음");
+            prop.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetArray(Object target, string field, Object[] values)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            prop.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+                prop.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static Color Hex(string hex)
+        {
+            ColorUtility.TryParseHtmlString(hex, out var c);
+            return c;
+        }
+    }
+}
+#endif

@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 518300f7ff7cd8e4188388a49b7c4443, type: 3}
+  m_Name: p04
+  m_EditorClassIdentifier: Assembly-CSharp::LastTranslator.Puzzle.PuzzleDefinition
+  id: p04
+  chapter: 1
+  utterance:
+    Cores: 15000000i
+    Places: 01000000i
+    Flow: 0
+    Intensity: 0
+    Tone: 4
+  paired: 0
+  utteranceB:
+    Cores: 
+    Places: 
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  kind: 0
+  prompt: 
+  hint: "\uB05D\uC774 \uC5F4\uB824 \uC788\uB2E4."
+  options:
+  - text: "\uACC1\uC740 \uB2E4\uB974\uB2E4"
+    result: partial
+    feedback: 
+  - text: "\uACC1\uC740 \uC65C \uB2E4\uB978\uAC00?"
+    result: correct
+    feedback: 
+  - text: "\uB2E4\uB984\uC774 \uACC1\uC73C\uB85C \uC628\uB2E4"
+    result: wrong
+    feedback: "\uD750\uB984\uC774 \uC5C6\uB2E4. \uD14C\uB450\uB9AC \uBC14\uAE65\uC5D0 \uACE1\uC120\uC774 \uC5C6\uC73C\uB2C8 \uC6C0\uC9C1\uC774\uC9C0 \uC54A\uB294\uB2E4."
+  availableCores: 
+  freeForm: 0
+  lexiconCoach: 0
+  giveUpLabel: 
+  giveUpResult: 

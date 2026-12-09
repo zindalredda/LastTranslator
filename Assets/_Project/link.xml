@@ -1,0 +1,5 @@
+<!-- IL2CPP 코드 제거(stripping)에서 Ink 런타임을 지킨다 (안드로이드 빌드) -->
+<linker>
+  <assembly fullname="Ink-Libraries" preserve="all"/>
+  <assembly fullname="Ink" preserve="all"/>
+</linker>
