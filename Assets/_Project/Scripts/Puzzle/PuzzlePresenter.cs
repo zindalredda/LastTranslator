@@ -184,12 +184,11 @@ namespace LastTranslator.Puzzle
         // ── 버튼 배치 ─────────────────────────────
         const float PhoneButtonHeight = 88f, PhoneButtonMinHeight = 72f, PhoneButtonGap = 10f;
         const float PcButtonHeight = 58f, PcButtonMinHeight = 50f, PcButtonGap = 12f; // PC는 장면의 버튼 높이·간격과 같다
-        const int MaxColumns = 4;
+        const int BaseColumns = 2, MaxColumns = 4;
 
         /// <summary>
-        /// 세로 한 줄에 다 넣으면 버튼이 납작해질 때(폰은 늘, PC는 버튼이 많을 때: p08 여섯 개, p12 열다섯 개)
-        /// 버튼 수에 맞춰 열을 늘려 버튼 높이를 지킨다. 가장 긴 글이 두 줄 안에 들어가는 폭보다 좁아지는 열 수는 쓰지 않는다.
-        /// PC에서 한 줄에 다 들어가면 장면의 세로 줄 그대로 둔다.
+        /// 버튼 수와 상관없이 늘 같은 2열 격자에 놓는다(예전에는 다섯 개면 세로 한 줄, 여섯 개면 격자로 바뀌었다).
+        /// 2열로도 칸에 다 안 들어갈 만큼 많을 때(p12 핵 조각)만 열을 늘린다. 줄 높이는 그 줄의 글 길이에 맞춰 늘어난다.
         /// </summary>
         void ArrangeOptions()
         {
@@ -198,7 +197,7 @@ namespace LastTranslator.Puzzle
             float prefH = phone ? PhoneButtonHeight : PcButtonHeight;
             float minH = phone ? PhoneButtonMinHeight : PcButtonMinHeight;
             float gap = phone ? PhoneButtonGap : PcButtonGap;
-            if (column != null) column.enabled = true;
+            if (column != null) column.enabled = false;
             if (_spawned.Count == 0) return;
 
             var container = (RectTransform)optionContainer;
@@ -215,39 +214,61 @@ namespace LastTranslator.Puzzle
                 top = Mathf.Max(0f, area.yMax - (promptBottom - 8f));
             }
             float height = area.height - top;
-            int count = _spawned.Count;
-            if (!phone && top <= 0f && count * prefH + (count - 1) * gap <= height) return; // 한 줄에 다 들어간다
-            if (column != null) column.enabled = false;
             float font = optionTemplate.GetComponentInChildren<TMP_Text>().fontSize;
-            int longest = 0;
-            foreach (var b in _spawned) longest = Mathf.Max(longest, b.GetComponentInChildren<TMP_Text>().text.Length);
-            float needWidth = Mathf.Min(area.width, longest * font * 0.5f + 40f); // 두 줄로 접으면 들어가는 폭
 
-            int n = _spawned.Count, cols = 1;
-            float cellW = area.width, cellH = prefH;
-            for (int c = 1; c <= MaxColumns; c++)
+            int n = _spawned.Count, cols = BaseColumns;
+            float cellW = 0f, cellH = prefH;
+            for (int c = BaseColumns; c <= MaxColumns; c++)
             {
-                float w = (area.width - (c - 1) * gap) / c;
-                if (c > 1 && w < needWidth) break;
                 int rows = (n + c - 1) / c;
                 cols = c;
-                cellW = w;
+                cellW = (area.width - (c - 1) * gap) / c;
                 cellH = Mathf.Min(prefH, (height - (rows - 1) * gap) / rows);
                 if (cellH >= minH) break;
             }
 
+            // 줄마다 그 줄에서 가장 긴 글이 원래 글자 크기로 다 들어가는 높이를 쓴다(기본 높이보다 낮아지지는 않음).
+            // 다 합쳐 칸을 넘으면 늘어난 만큼만 비율로 줄이고, 그래도 넘치는 글은 글자 크기를 줄여 맞춘다.
+            int rowCount = (n + cols - 1) / cols;
+            var rowH = new float[rowCount];
+            for (int r = 0; r < rowCount; r++) rowH[r] = cellH;
             for (int i = 0; i < n; i++)
             {
-                var rt = (RectTransform)_spawned[i].transform;
-                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
-                rt.sizeDelta = new Vector2(cellW, cellH);
-                rt.anchoredPosition = new Vector2((i % cols) * (cellW + gap), -top - (i / cols) * (cellH + gap));
                 var label = _spawned[i].GetComponentInChildren<TMP_Text>();
-                label.enableAutoSizing = true; // 긴 해석문은 칸 안에 들어가게 글자를 줄인다
-                label.fontSizeMax = font;
-                label.fontSizeMin = 18f;
+                label.enableAutoSizing = false;
+                label.fontSize = font;
+                float textW = Mathf.Max(1f, cellW + label.rectTransform.sizeDelta.x);
+                label.text = LastTranslator.UI.LineBreaker.Break(label, label.text, textW);
+                float need = Mathf.Ceil(label.GetPreferredValues(label.text, textW, 0f).y + OptionPadding);
+                rowH[i / cols] = Mathf.Max(rowH[i / cols], need);
+            }
+            float total = (rowCount - 1) * gap, extra = 0f;
+            foreach (float h in rowH) { total += h; extra += h - cellH; }
+            if (total > height && extra > 0f)
+            {
+                float keep = Mathf.Clamp01(1f - (total - height) / extra);
+                for (int r = 0; r < rowCount; r++) rowH[r] = cellH + (rowH[r] - cellH) * keep;
+            }
+
+            float y = -top;
+            for (int r = 0; r < rowCount; r++)
+            {
+                for (int i = r * cols; i < Mathf.Min(n, (r + 1) * cols); i++)
+                {
+                    var rt = (RectTransform)_spawned[i].transform;
+                    rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
+                    rt.sizeDelta = new Vector2(cellW, rowH[r]);
+                    rt.anchoredPosition = new Vector2((i % cols) * (cellW + gap), y);
+                    var label = _spawned[i].GetComponentInChildren<TMP_Text>();
+                    label.enableAutoSizing = true; // 칸을 다 키우고도 안 들어갈 때만 글자를 줄인다
+                    label.fontSizeMax = font;
+                    label.fontSizeMin = 18f;
+                }
+                y -= rowH[r] + gap;
             }
         }
+
+        const float OptionPadding = 20f;
 
         /// <summary>A·B 퍼즐이면 문양 둘을 작게 나란히, 아니면 첫 문양만 원래 크기로.</summary>
         void Pair(bool on)

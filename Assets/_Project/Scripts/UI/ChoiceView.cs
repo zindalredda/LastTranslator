@@ -38,7 +38,9 @@ namespace LastTranslator.UI
                 int index = i;
                 var button = Instantiate(template, container);
                 button.gameObject.SetActive(true);
-                button.GetComponentInChildren<TMP_Text>().text = texts[i];
+                var label = button.GetComponentInChildren<TMP_Text>();
+                label.text = texts[i];
+                FitHeight(button, label);
                 button.onClick.AddListener(() =>
                 {
                     Hide();
@@ -46,6 +48,20 @@ namespace LastTranslator.UI
                 });
                 _spawned.Add(button);
             }
+        }
+
+        const float VerticalPadding = 28f;
+
+        /// <summary>글이 길어 여러 줄이 되면 그만큼 버튼을 키운다. 템플릿 높이보다 낮아지지는 않는다.</summary>
+        void FitHeight(Button button, TMP_Text label)
+        {
+            var element = button.GetComponent<LayoutElement>();
+            if (element == null) return;
+            float baseHeight = template.GetComponent<LayoutElement>().preferredHeight;
+            float width = ((RectTransform)container).rect.width + label.rectTransform.sizeDelta.x;
+            label.text = LineBreaker.Break(label, label.text, width);
+            float textHeight = label.GetPreferredValues(label.text, Mathf.Max(1f, width), 0f).y;
+            element.preferredHeight = Mathf.Max(baseHeight, Mathf.Ceil(textHeight + VerticalPadding));
         }
 
         public void Hide()
