@@ -80,7 +80,7 @@ namespace LastTranslator.Story
             Meet(person.Key);
             if (!_shownThisRun.Add(person.Key)) return speaker;
             string rest = speaker.Substring(speaker.IndexOf(key) + key.Length); // " (전화)"
-            return $"{person.Name}{rest}  <size=75%><color=#8A949E>· {person.Role}</color></size>";
+            return $"{person.Name}{rest}  <size=62%><color=#3FD1C4>{person.Role}</color></size>";
         }
 
         /// <summary># meet: 태그나 첫 대사. 이미 만났으면 그대로 둔다.</summary>

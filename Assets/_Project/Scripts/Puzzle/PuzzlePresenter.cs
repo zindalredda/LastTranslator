@@ -32,6 +32,9 @@ namespace LastTranslator.Puzzle
         [SerializeField] Button sendButton;
         [SerializeField] Glyphs.GlyphView glyphView; // 선택
         [SerializeField] Button lexiconButton;       // 선택: 도감 열기
+        [SerializeField] TMP_Text headingLeft;       // 선택: "들어온 말"
+        [SerializeField] TMP_Text headingRight;      // 선택: "어떻게 옮길까?"
+        [SerializeField] bool promptBesideOptions;   // 안내문(해원의 메모)이 보기 칸 위가 아니라 옆 단에 있다
 
         public event Action<string> Completed;
         /// <summary>도감 버튼이나 Tab. GameController가 MenuController로 넘긴다.</summary>
@@ -94,7 +97,11 @@ namespace LastTranslator.Puzzle
             _shown = def.kind == PuzzleKind.Compose ? null : def.utterance;
 
             titleText.text = KindLabel(def.kind) +
-                             (Debug.isDebugBuild ? $"  <size=70%><color=#6B757F>{def.id}</color></size>" : "");
+                             (Debug.isDebugBuild ? $"  ·  <color=#6B757F>{def.id}</color>" : "");
+            if (headingLeft != null)
+                headingLeft.text = def.kind == PuzzleKind.Compose ? "보낼 울림" : def.kind == PuzzleKind.Rhythm ? "두 테두리" : "들어온 말";
+            if (headingRight != null)
+                headingRight.text = def.kind == PuzzleKind.Compose ? "어떤 조각을 고를까?" : def.kind == PuzzleKind.Rhythm ? "어떤 리듬으로 울릴까?" : "어떻게 옮길까?";
             AudioDirector.Play("puzzle_open", 0.8f);
             feedbackText.text = "";
             promptText.text = Game.Platform.Keys(def.prompt);
@@ -206,7 +213,7 @@ namespace LastTranslator.Puzzle
             var area = container.rect;
             // 안내문이 길어 세 줄이 되면 버튼을 그 아래에서 시작한다
             float top = 0f;
-            if (promptText != null && !string.IsNullOrEmpty(promptText.text))
+            if (!promptBesideOptions && promptText != null && !string.IsNullOrEmpty(promptText.text))
             {
                 var prt = promptText.rectTransform;
                 var corners = new Vector3[4];

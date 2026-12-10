@@ -109,9 +109,9 @@ def marks_svg():
     body = "\n".join(frags)
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
 <defs><filter id="glow" x="-10%" y="-10%" width="120%" height="120%">
-  <feGaussianBlur stdDeviation="5" result="b"/>
-  <feComponentTransfer in="b" result="g"><feFuncA type="linear" slope="0.6"/></feComponentTransfer>
-  <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+  <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="9" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feGaussianBlur in="d" stdDeviation="0.8"/>
 </filter></defs>
 <g filter="url(#glow)" fill="none" stroke="#fff" stroke-linecap="round">
 {body}

@@ -1,12 +1,13 @@
 """
 배경 마무리 (후처리). gen_backgrounds.py가 SVG로 그린 평면 그림에 빛과 질감을 입힌다.
 
-  1. 반사   : 바닥이 있는 장면은 빛나는 것들이 바닥에 흐릿하게 비친다 (젖은 금속 바닥)
-  2. 빛살   : 가장 밝은 광원에서 공기 중으로 퍼지는 빛줄기 (안개 낀 실내·바다 공기)
-  3. 번짐   : 밝은 곳이 세 겹으로 번진다 (작게·중간·넓게)
-  4. 색보정 : 어둠은 심해 남색으로 들어 올리고, 중간은 살짝 대비를 준다
-  5. 렌즈   : 가장자리 어두움, 가장자리 색 갈라짐 아주 조금
-  6. 입자   : 필름 그레인 + 색 띠(banding)를 지우는 디더링
+  1. 반사   : 바닥이 있는 장면은 밝은 것이 바닥에 옅게 비친다
+  2. 색     : 채도를 덜고 검정을 먹색으로 띄운다 (네온 → 물감)
+  3. 색보정 : 어둠은 심해 남색 쪽으로 조금, 중간 대비는 살짝
+  4. 질감   : 물감 얼룩 + 종이 결
+
+빛 번짐(bloom)·빛살·렌즈 색 갈라짐·떠다니는 먼지 같은 '영화 같은' 효과는 일부러 뺐다.
+매끈하게 번지는 빛이 장면마다 똑같이 들어가면 생성 그림처럼 보이기 때문이다.
 
 numpy와 Pillow만 쓴다. 같은 장면은 늘 같은 결과가 나오게 난수 씨앗을 장면 이름으로 고정한다.
 """
@@ -156,17 +157,45 @@ def motes(a, seed, region, count=70, color=(0.62, 0.88, 0.86)):
     return _screen(a, layer[..., None] * vis[..., None] * np.array(color, np.float32) * 0.8)
 
 
-def finish(path, name, floor=None, rays=None, rays_strength=0.35, motes_region=None, bloom_strength=1.0, reflect_strength=0.22):
+def _noise(rnd, h, w, cell):
+    """cell 픽셀 크기로 부드럽게 이어지는 잡음 (-1~1 근처)."""
+    small = rnd.normal(0, 1, (max(2, h // cell + 2), max(2, w // cell + 2))).astype(np.float32)
+    img = Image.fromarray(((small * 40) + 128).clip(0, 255).astype(np.uint8)).resize((w + cell * 2, h + cell * 2), Image.BICUBIC)
+    return (np.asarray(img, np.float32)[cell:cell + h, cell:cell + w] - 128) / 40
+
+
+def ink(a, seed):
+    """평평한 칠이 디지털처럼 매끈하지 않게: 물감이 고르지 않게 먹고, 종이 결이 비친다."""
+    rnd = np.random.default_rng(seed)
+    h, w = a.shape[:2]
+    blotch = _noise(rnd, h, w, 180) * 0.55 + _noise(rnd, h, w, 45) * 0.45   # 물감 얼룩
+    fibre = rnd.normal(0, 1, (h, w)).astype(np.float32)
+    fibre = np.asarray(Image.fromarray(((fibre * 40) + 128).clip(0, 255).astype(np.uint8))
+                       .filter(ImageFilter.BoxBlur(1)), np.float32)
+    fibre = (fibre - 128) / 40                                                  # 종이 결
+    l = _luma(a)[..., None]
+    a = a * (1 + blotch[..., None] * 0.07)
+    a = a + fibre[..., None] * (0.012 + l * 0.02)
+    return np.clip(a, 0, 1)
+
+
+def mute(a, sat=0.86, lift=0.018):
+    """채도를 덜어 내고 검정을 인쇄 먹색처럼 살짝 띄운다 — 쨍한 청록 네온이 물감 색이 되게."""
+    l = _luma(a)[..., None]
+    a = l + (a - l) * sat
+    ink_black = np.array([0.055, 0.065, 0.075], np.float32)
+    a = ink_black * lift / 0.035 + a * (1 - lift)
+    return np.clip(a, 0, 1)
+
+
+def finish(path, name, floor=None, reflect_strength=0.22, **_old):
+    """반사 → 색 덜어 내기 → 색보정 → 종이 질감. 빛 번짐·빛살·렌즈 갈라짐·떠다니는 먼지는 쓰지 않는다
+    (예전 FINISH 설정의 rays·bloom·motes 값은 받아서 버린다)."""
     seed = zlib.crc32(name.encode())
     a = np.asarray(Image.open(path).convert("RGB"), dtype=np.float32) / 255.0
     if floor:
-        a = reflect(a, floor, reflect_strength)
-    if rays:
-        a = light_rays(a, rays, rays_strength)
-    a = bloom(a, bloom_strength)
-    if motes_region:
-        a = motes(a, seed, motes_region)
-    a = grade(a)
-    a = lens(a)
-    a = grain(a, seed)
+        a = reflect(a, floor, reflect_strength * 0.6, blur=4)
+    a = mute(a)
+    a = grade(a, lift=0.25, contrast=1.1)
+    a = ink(a, seed)
     Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)).save(path, optimize=True)

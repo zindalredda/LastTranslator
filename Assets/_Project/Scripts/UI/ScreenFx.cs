@@ -70,7 +70,7 @@ namespace LastTranslator.UI
                     ColorUtility.TryParseHtmlString(s.hex, out var c);
                     background.color = c;
                 }
-                locationLabel.text = s.name;
+                locationLabel.text = "REC  ·  " + s.name; // 기록 표지처럼
                 return;
             }
             locationLabel.text = id;

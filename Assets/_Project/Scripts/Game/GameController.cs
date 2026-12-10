@@ -171,7 +171,30 @@ namespace LastTranslator.Game
                 _autoHoldUntil = Time.unscaledTime + 3.2f; // 제목 카드가 사라질 때까지 자동 진행을 쉰다
                 return;
             }
-            dialogue.Show(People.Nameplate(ResolveSpeaker(speaker)), text);
+            dialogue.Show(People.Nameplate(ResolveSpeaker(speaker)), Erode(text));
+        }
+
+        /// <summary>
+        /// 자아 잠식 (피그마 컨셉 "자아 잠식" 화면): 사람의 글에 문양의 점과 끊긴 획이 스며든다.
+        /// 위험 구간이면 줄마다 한두 군데, 흔들림이면 가끔 한 군데. 같은 줄은 늘 같은 자리에 스민다.
+        /// </summary>
+        string Erode(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf('<') >= 0) return text;
+            var band = EgoBandPresenter.EffectiveBand(runner.Variables.State);
+            if (band == EgoBand.Stable) return text;
+            var spaces = new List<int>();
+            for (int i = 1; i < text.Length - 1; i++)
+                if (text[i] == ' ') spaces.Add(i);
+            if (spaces.Count == 0) return text;
+            var rnd = new System.Random(text.GetHashCode());
+            int marks = band == EgoBand.Danger ? 1 + (spaces.Count > 6 ? 1 : 0) : (rnd.NextDouble() < 0.3 ? 1 : 0);
+            var picks = new SortedSet<int>();
+            while (picks.Count < Mathf.Min(marks, spaces.Count)) picks.Add(spaces[rnd.Next(spaces.Count)]);
+            var sb = new System.Text.StringBuilder(text);
+            foreach (int at in picks.Reverse())
+                sb.Insert(at, rnd.NextDouble() < 0.5 ? " <color=#3FD1C4B0>·</color>" : " <color=#3FD1C4B0><size=80%>⌒</size></color>");
+            return sb.ToString();
         }
 
         void OnChoices(List<Ink.Runtime.Choice> list)

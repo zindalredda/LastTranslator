@@ -9,7 +9,7 @@
   - 화면 아래 300px는 대사 창에 가리므로 중요한 것은 위쪽 2/3에 둔다.
 
 실행: python Tools/ArtGen/gen_backgrounds.py [장면id ...] [--raw]
-그린 뒤 finish.py가 빛 번짐·빛살·바닥 반사·색보정·그레인을 입힌다 (--raw면 생략).
+그린 뒤 finish.py가 바닥 반사·색보정·종이 질감을 입힌다 (--raw면 생략).
 """
 import math
 import os
@@ -33,8 +33,19 @@ RED = "#E0564B"
 
 DEFS = f"""
 <defs>
-  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
-  <filter id="glowS" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  <!-- 빛은 네온처럼 번지지 않고, 붓으로 한 번 더 문지른 것처럼 거칠게 두꺼워진다 -->
+  <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="2.5"/></filter>
+  <filter id="glowS" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="5" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="1"/></filter>
+  <!-- 장면 전체: 자로 그은 선이 손으로 그은 것처럼 아주 조금 흔들린다 -->
+  <filter id="hand" x="0" y="0" width="100%" height="100%" filterUnits="userSpaceOnUse">
+    <feTurbulence type="fractalNoise" baseFrequency="0.011 0.014" numOctaves="2" seed="11" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
   <filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.2"/></filter>
   <radialGradient id="vignette" cx="50%" cy="45%" r="75%">
     <stop offset="55%" stop-color="#000" stop-opacity="0"/>
@@ -172,7 +183,7 @@ def vignette():
 
 def svg(elements):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'
-            + DEFS + "\n".join(elements) + "</svg>")
+            + DEFS + f'<rect width="{W}" height="{H}" fill="#0A1018"/><g filter="url(#hand)">' + "\n".join(elements) + "</g></svg>")
 
 
 # ── 2차 다듬기용 부품: 패널 벽, 원근 바닥, 빛 번짐, 안개, 가장자리 빛, 전경 흐림 ─────────────
@@ -197,8 +208,10 @@ def grad_poly(points, color, op0, op1, x1=0, y1=0, x2=0, y2=1, extra=""):
 
 def glow_ellipse(cx, cy, rx, ry, color, op):
     gid = _uid("r")
-    return (f'<radialGradient id="{gid}"><stop offset="0" stop-color="{color}" stop-opacity="{op}"/>'
-            f'<stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient>'
+    # 매끈한 그라데이션 대신 세 겹의 평평한 빛 (셀 채색처럼 경계가 보인다)
+    stops = ((0, 1.0), (0.34, 1.0), (0.34, 0.55), (0.62, 0.55), (0.62, 0.25), (1, 0))  # 바깥 겹은 스르르 사라진다
+    st = "".join(f'<stop offset="{o}" stop-color="{color}" stop-opacity="{op * k * 0.8:.3f}"/>' for o, k in stops)
+    return (f'<radialGradient id="{gid}">{st}</radialGradient>'
             f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#{gid})"/>')
 
 
@@ -1221,7 +1234,7 @@ def chorus_memory():
     cx, cy = 960, 430
     e.append(glow_ellipse(cx, cy, 900, 560, "#1F6F78", 0.30))
     far = []
-    for _ in range(300):
+    for _ in range(110):
         far.append(f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, H):.0f}" r="{rnd.uniform(0.8, 2):.1f}" fill="{rnd.choice(colors)}" opacity="{rnd.uniform(0.1, 0.35):.2f}"/>')
     e += blurred(far, 1.6)
     # 소용돌이 흐름
@@ -1237,7 +1250,7 @@ def chorus_memory():
         p = " ".join(pts)
         e.append(f'<polyline points="{p}" fill="none" stroke="{col}" stroke-width="10" opacity="0.07" filter="url(#glowS)"/>')
         e.append(f'<polyline points="{p}" fill="none" stroke="{col}" stroke-width="1.6" opacity="0.28"/>')
-    for _ in range(260):
+    for _ in range(120):
         a = rnd.uniform(0, math.tau)
         d = rnd.uniform(0, 1) ** 0.7 * 900
         x, y = cx + math.cos(a) * d, cy + math.sin(a) * d * 0.6
@@ -1245,15 +1258,12 @@ def chorus_memory():
         col = TEAL if rnd.random() < near * 0.9 else rnd.choice(colors)
         r = rnd.uniform(1.5, 5) * (0.6 + near)
         op = rnd.uniform(0.3, 0.95)
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r * 3:.1f}" fill="{col}" opacity="{op * 0.28:.2f}" filter="url(#glowS)"/>')
         e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="{col}" opacity="{op:.2f}"/>')
     e.append(f'<circle cx="{cx}" cy="{cy}" r="140" fill="{TEAL}" opacity="0.35" filter="url(#glow)"/>')
     e.append(f'<circle cx="{cx}" cy="{cy}" r="70" fill="{TEAL}" opacity="0.6" filter="url(#glow)"/>')
     e.append(f'<circle cx="{cx}" cy="{cy}" r="32" fill="{PAPER}" opacity="0.92"/>')
     for r, op in ((120, 0.5), (170, 0.3), (230, 0.15), (300, 0.08)):
         e.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{r}" ry="{r * 0.92:.0f}" fill="none" stroke="{TEAL}" stroke-opacity="{op}" stroke-width="2.5"/>')
-    near_b = [f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, H):.0f}" r="{rnd.uniform(30, 80):.0f}" fill="{rnd.choice(colors)}" opacity="{rnd.uniform(0.05, 0.12):.2f}"/>' for _ in range(10)]
-    e += blurred(near_b, 16)
     return e + vignette()
 
 
@@ -1386,7 +1396,7 @@ def chorus_harmony():
     cx, cy = 960, 420
     blue = "#6FA8FF"
     e.append(glow_ellipse(cx, cy, 1000, 600, "#2A4F7A", 0.30))
-    far = [f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, H):.0f}" r="{rnd.uniform(0.8, 2):.1f}" fill="{rnd.choice(tones)}" opacity="{rnd.uniform(0.1, 0.35):.2f}"/>' for _ in range(300)]
+    far = [f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, H):.0f}" r="{rnd.uniform(0.8, 2):.1f}" fill="{rnd.choice(tones)}" opacity="{rnd.uniform(0.1, 0.35):.2f}"/>' for _ in range(110)]
     e += blurred(far, 1.6)
     # 빛의 띠: 각 색이 가운데를 감싸며 흐른다
     for k, col in enumerate(tones * 2):
@@ -1400,14 +1410,13 @@ def chorus_harmony():
         p = " ".join(pts)
         e.append(f'<polyline points="{p}" fill="none" stroke="{col}" stroke-width="14" opacity="0.06" filter="url(#glowS)"/>')
         e.append(f'<polyline points="{p}" fill="none" stroke="{col}" stroke-width="1.8" opacity="0.32"/>')
-    for i in range(300):
+    for i in range(130):
         a = rnd.uniform(0, math.tau)
         d = 260 + rnd.uniform(0, 1) ** 0.8 * 760
         x, y = cx + math.cos(a) * d, cy + math.sin(a) * d * 0.62
         col = tones[i % len(tones)]
         r = rnd.uniform(1.8, 5)
         op = rnd.uniform(0.45, 1.0)
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r * 3:.1f}" fill="{col}" opacity="{op * 0.3:.2f}" filter="url(#glowS)"/>')
         e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="{col}" opacity="{op:.2f}"/>')
     e.append(glow_ellipse(cx, cy, 420, 320, blue, 0.22))
     rings = (f'<circle cx="{cx - 70}" cy="{cy}" r="150" fill="none" stroke="{blue}" stroke-width="7"/>'
@@ -1419,8 +1428,6 @@ def chorus_harmony():
     e.append(rings.replace('stroke-width="7"', 'stroke-width="2"').replace(blue, "#DCEBFF"))
     e.append(f'<circle cx="{cx}" cy="{cy}" r="30" fill="{PAPER}" opacity="0.5" filter="url(#glow)"/>')
     e.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="{PAPER}"/>')
-    near_b = [f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, H):.0f}" r="{rnd.uniform(30, 80):.0f}" fill="{rnd.choice(tones)}" opacity="{rnd.uniform(0.05, 0.12):.2f}"/>' for _ in range(12)]
-    e += blurred(near_b, 16)
     return e + vignette()
 
 

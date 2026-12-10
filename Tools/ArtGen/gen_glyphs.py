@@ -5,7 +5,7 @@
   - 모든 층(핵, 자리, 흐름, 세기 고리)을 같은 크기 캔버스(±7단위)에 그려서,
     Unity에서 같은 크기 Image로 겹치기만 하면 위치가 맞는다.
   - 획은 흰색. 색(결)은 Unity에서 Image.color로 입힌다.
-  - 은은한 빛 번짐(glow)을 함께 구워 넣어 "스스로 빛나는" 느낌을 낸다.
+  - 빛 번짐 대신 획 가장자리를 붓처럼 조금 거칠게 구워 넣는다 (매끈한 네온은 생성 그림처럼 보여서).
 
 실행: python Tools/ArtGen/gen_glyphs.py  →  Assets/_Project/Art/Glyphs/...
 """
@@ -292,9 +292,10 @@ def svg(elements, width):
     blur = 0.22 * U
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">
 <defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-  <feGaussianBlur stdDeviation="{blur:.1f}" result="b"/>
-  <feComponentTransfer in="b" result="g"><feFuncA type="linear" slope="0.55"/></feComponentTransfer>
-  <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+  <!-- 번지는 빛 대신 붓으로 그은 획: 가장자리가 조금 울퉁불퉁하고 번짐은 아주 좁다 -->
+  <feTurbulence type="fractalNoise" baseFrequency="{0.9 / U:.4f}" numOctaves="2" seed="7" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="{blur * 0.5:.1f}" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feGaussianBlur in="d" stdDeviation="{blur * 0.12:.1f}"/>
 </filter></defs>
 <g filter="url(#glow)" fill="none" stroke="#fff" stroke-width="{width * U:.2f}" stroke-linecap="round" stroke-linejoin="round">
 {body}

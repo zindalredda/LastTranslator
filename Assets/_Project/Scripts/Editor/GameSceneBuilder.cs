@@ -148,8 +148,10 @@ namespace LastTranslator.EditorTools
             Stretch(drift);
             var ego = egoRoot.gameObject.AddComponent<EgoBandPresenter>();
 
-            var location = Text("LocationLabel", canvas, 28, Gray, TextAlignmentOptions.TopLeft);
-            Place(location.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(170, -56), new Vector2(900, 50));
+            // 장소: 기록 표지처럼 작고 자간 넓게 (ScreenFx가 "REC · 장소"로 적는다)
+            var location = Text("LocationLabel", canvas, 20, Gray, TextAlignmentOptions.MidlineLeft);
+            location.characterSpacing = 6;
+            Place(location.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(170, -26), new Vector2(900, 36), new Vector2(0, 1));
             // 메뉴 버튼: 터치 기기에서 일시정지를 여는 길 (PC에서는 Esc와 같다)
             var hudMenu = MakeButton("MenuButton", canvas, "메뉴", 22, 48);
             Place((RectTransform)hudMenu.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -20), new Vector2(120, 48), new Vector2(0, 1));
@@ -161,8 +163,10 @@ namespace LastTranslator.EditorTools
             advanceButton.transition = Selectable.Transition.None;
 
             // HUD
-            var hudText = Text("Hud", canvas, 28, Paper, TextAlignmentOptions.TopRight);
-            Place(hudText.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-72, -50), new Vector2(420, 170), new Vector2(1, 1));
+            // 게이지 두 개를 한 줄로 (공명도 · 신뢰)
+            var hudText = Text("Hud", canvas, 26, Paper, TextAlignmentOptions.TopRight);
+            hudText.textWrappingMode = TextWrappingModes.NoWrap;
+            Place(hudText.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-64, -30), new Vector2(1000, 120), new Vector2(1, 1));
             var hud = hudText.gameObject.AddComponent<HudView>();
 
             // 대사 창
@@ -181,7 +185,7 @@ namespace LastTranslator.EditorTools
             // 이름표: 바탕 없이 이름 글자와 그 앞의 짧은 공명색 괘선만
             var speakerPanel = Panel("SpeakerPanel", box.transform, new Color(0, 0, 0, 0));
             speakerPanel.raycastTarget = false;
-            Place(speakerPanel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -24), new Vector2(480, 48), new Vector2(0, 1));
+            Place(speakerPanel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(72, -24), new Vector2(480, 48), new Vector2(0, 1));
             var speakerMark = Panel("Mark", speakerPanel.transform, Teal);
             speakerMark.raycastTarget = false;
             Place(speakerMark.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(24, 2), new Vector2(0, 0.5f));
@@ -189,7 +193,7 @@ namespace LastTranslator.EditorTools
             speakerText.fontStyle = FontStyles.Bold;
             Stretch(speakerText.rectTransform, new Vector2(40, 0), new Vector2(0, 0));
             var body = Text("Body", box.transform, 32, Paper, TextAlignmentOptions.TopLeft);
-            Stretch(body.rectTransform, new Vector2(190, 36), new Vector2(-190, -84));
+            Stretch(body.rectTransform, new Vector2(112, 36), new Vector2(-200, -84));
             var indicator = Text("ContinueIndicator", box.transform, 26, Teal, TextAlignmentOptions.BottomRight);
             indicator.text = "▼";
             Place(indicator.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-30, 20), new Vector2(60, 40), new Vector2(1, 0));
@@ -198,7 +202,7 @@ namespace LastTranslator.EditorTools
             // 선택지
             var choiceRoot = new GameObject("Choices", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
             choiceRoot.SetParent(canvas, false);
-            Place(choiceRoot, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-80, 60), new Vector2(640, 480), new Vector2(1, 0.5f));
+            Place(choiceRoot, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-64, 60), new Vector2(760, 480), new Vector2(1, 0.5f));
             Layout(choiceRoot.GetComponent<VerticalLayoutGroup>(), 14, TextAnchor.LowerCenter);
             var choiceTemplate = MakeButton("ChoiceTemplate", choiceRoot, "선택지", 26, 76);
             // 기록지처럼 왼쪽에 번호를 달고 글은 왼쪽 정렬
@@ -215,32 +219,65 @@ namespace LastTranslator.EditorTools
             timer.fontStyle = FontStyles.Bold;
             var choices = choiceRoot.gameObject.AddComponent<ChoiceView>();
 
-            // 퍼즐 패널
-            // 왼쪽: 문양(GlyphView)과 그 아래 바이블 표기 / 오른쪽: 문제, 선택지, 피드백
-            var puzzleBg = Panel("PuzzlePanel", canvas, new Color(Navy.r, Navy.g, Navy.b, 0.96f));
-            Place(puzzleBg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 100), new Vector2(1440, 660));
-            // 폰: 퍼즐 판만 배치를 바꿔 키운다. 메뉴 버튼·HUD 아래에 두고 대사 창은 가린다
-            // (1280×720 기준으로 짠 배치를 UiScale 배율만큼 키운다: 1.5배면 1872×906)
-            var puzzleCompact = CompactPlace(puzzleBg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -69), new Vector2(1248, 604));
+            // 퍼즐 화면 (피그마 컨셉 "해독" 화면): 판 상자 없이 장면을 어둡게 덮고
+            // 왼쪽에 "들어온 말"·문양·해원의 메모, 오른쪽에 "어떻게 옮길까?"·보기 격자·안내.
+            // PC에서는 대사 창(아래 290px)은 덮지 않고, 폰에서는 다 덮는다.
+            var puzzleBg = Panel("PuzzlePanel", canvas, new Color(0, 0, 0, 0));
+            Place(puzzleBg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 110), new Vector2(1760, 650));
+            var puzzleCompact = CompactPlace(puzzleBg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -90), new Vector2(1248, 580));
             puzzleCompact.zoom = true;
             puzzleCompact.fit = true;
             puzzleCompact.fitReserve = new Vector2(48, 150);
-            puzzleCompact.alpha = 1f; // 대사 창을 덮으므로 뒤 글자가 비치지 않게
             var pt = puzzleBg.transform;
-            var pTitle = Text("Title", pt, 22, Teal, TextAlignmentOptions.TopLeft);
-            Place(pTitle.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -26), new Vector2(-80, 36), new Vector2(0.5f, 1));
+            var pDim = Panel("Backdrop", pt, new Color(Deep.r, Deep.g, Deep.b, 0.93f));
+            Stretch(pDim.rectTransform, new Vector2(-3000, -190), new Vector2(3000, 2000));
+            CompactStretch(pDim, Vector2.zero, Vector2.one, new Vector2(-3000, -2000), new Vector2(3000, 2000), new Vector2(0.5f, 0.5f));
+            var pTitle = Text("Title", pt, 20, Teal, TextAlignmentOptions.TopLeft);
+            pTitle.characterSpacing = 6;
+            Place(pTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(900, 30), new Vector2(0, 1));
+            // 왼쪽 단
+            var pHeadL = Text("HeadingLeft", pt, 46, Paper, TextAlignmentOptions.TopLeft);
+            pHeadL.font = _serif;
+            pHeadL.text = "들어온 말";
+            Place(pHeadL.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -50), new Vector2(640, 64), new Vector2(0, 1));
+            CompactPlace(pHeadL, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -36), new Vector2(400, 50), new Vector2(0, 1)).fontSize = 34;
             var glyphView = BuildGlyphView(pt, glyphLibrary);
-            CompactPlace(glyphView, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(50, 20), new Vector2(440, 440), new Vector2(0, 0.5f));
-            var pUtter = Text("Utterance", pt, 20, Gold, TextAlignmentOptions.Center);
-            Place(pUtter.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(40, 34), new Vector2(480, 64), new Vector2(0, 0));
-            var pPrompt = Text("Prompt", pt, 24, Gray, TextAlignmentOptions.TopLeft);
-            Column(pPrompt.rectTransform, -76, 90);
+            Place((RectTransform)glyphView.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -126), new Vector2(330, 330), new Vector2(0, 1));
+            CompactPlace(glyphView, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -92), new Vector2(280, 280), new Vector2(0, 1));
+            var pUtter = Text("Utterance", pt, 19, Gray, TextAlignmentOptions.TopLeft);
+            pUtter.characterSpacing = 4;
+            Place(pUtter.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -466), new Vector2(640, 30), new Vector2(0, 1));
+            CompactPlace(pUtter, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -380), new Vector2(400, 28), new Vector2(0, 1)).fontSize = 17;
+            var memoRule = Panel("MemoRule", pt, Line);
+            memoRule.raycastTarget = false;
+            Place(memoRule.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -510), new Vector2(2, 140), new Vector2(0, 1));
+            CompactPlace(memoRule, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -416), new Vector2(2, 160), new Vector2(0, 1));
+            var memoLabel = Text("MemoLabel", pt, 18, Gray, TextAlignmentOptions.TopLeft);
+            memoLabel.characterSpacing = 4;
+            memoLabel.text = "해원의 메모";
+            Place(memoLabel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -510), new Vector2(600, 28), new Vector2(0, 1));
+            CompactPlace(memoLabel, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -416), new Vector2(380, 26), new Vector2(0, 1)).fontSize = 16;
+            var pPrompt = Text("Prompt", pt, 25, Paper, TextAlignmentOptions.TopLeft);
+            pPrompt.font = _serif;
+            pPrompt.enableAutoSizing = true;
+            pPrompt.fontSizeMin = 17;
+            pPrompt.fontSizeMax = 25;
+            Place(pPrompt.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -544), new Vector2(620, 106), new Vector2(0, 1));
+            var promptCompact = CompactPlace(pPrompt, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -446), new Vector2(380, 130), new Vector2(0, 1));
+            promptCompact.fontSize = 20;
+            // 오른쪽 단
+            var pHeadR = Text("HeadingRight", pt, 46, Paper, TextAlignmentOptions.TopLeft);
+            pHeadR.font = _serif;
+            pHeadR.text = "어떻게 옮길까?";
+            Place(pHeadR.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(740, -50), new Vector2(700, 64), new Vector2(0, 1));
+            CompactPlace(pHeadR, new Vector2(0, 1), new Vector2(0, 1), new Vector2(440, -36), new Vector2(520, 50), new Vector2(0, 1)).fontSize = 34;
             var options = new GameObject("Options", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
             options.SetParent(pt, false);
-            Column(options, -180, 340);
+            options.pivot = new Vector2(0.5f, 1);
+            Stretch(options, new Vector2(740, 140), new Vector2(0, -134));
             Layout(options.GetComponent<VerticalLayoutGroup>(), 12, TextAnchor.UpperCenter);
             // 폰: 버튼 칸을 아래(보내기 버튼 위)까지 넓히고, PuzzlePresenter가 버튼 수에 맞춰 여러 열로 크게 놓는다
-            CompactStretch(options, new Vector2(0, 0), new Vector2(1, 1), new Vector2(580, 112), new Vector2(-60, -176), new Vector2(0.5f, 1));
+            CompactStretch(options, new Vector2(0, 0), new Vector2(1, 1), new Vector2(440, 112), new Vector2(0, -100), new Vector2(0.5f, 1));
             var optionTemplate = MakeButton("OptionTemplate", options, "선택지", 24, 58);
             Compact(optionTemplate.GetComponentInChildren<TextMeshProUGUI>()).fontSize = 30;
             // 틀린 답은 붉게 가라앉고 괘선이 붉어진다 (글자는 PuzzlePresenter가 긋는다)
@@ -248,21 +285,20 @@ namespace LastTranslator.EditorTools
             optionColors.disabledColor = new Color(1f, 0.5f, 0.45f, 0.75f);
             optionTemplate.colors = optionColors;
             SetBool(optionTemplate.GetComponent<ButtonAccent>(), "wrongWhenDisabled", true);
-            var pFeedback = Text("Feedback", pt, 24, Paper, TextAlignmentOptions.Left);
-            Place(pFeedback.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 46), new Vector2(0, 40), new Vector2(0, 0));
-            pFeedback.rectTransform.offsetMin = new Vector2(580, 40);
-            pFeedback.rectTransform.offsetMax = new Vector2(-280, 90);
-            CompactStretch(pFeedback, new Vector2(0, 0), new Vector2(1, 0), new Vector2(580, 20), new Vector2(-316, 108), new Vector2(0, 0)).fontSize = 22;
+            var pFeedback = Text("Feedback", pt, 22, Paper, TextAlignmentOptions.TopLeft);
+            Stretch(pFeedback.rectTransform, new Vector2(740, 10), new Vector2(-250, 124));
+            CompactStretch(pFeedback, new Vector2(0, 0), new Vector2(1, 0), new Vector2(440, 10), new Vector2(-300, 104), new Vector2(0, 0)).fontSize = 20;
             var sendButton = MakeButton("SendButton", pt, "보내기", 26, 60);
-            Place((RectTransform)sendButton.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-40, 30), new Vector2(200, 60), new Vector2(1, 0));
-            CompactPlace(sendButton, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-40, 20), new Vector2(270, 84), new Vector2(1, 0));
+            Place((RectTransform)sendButton.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 20), new Vector2(220, 64), new Vector2(1, 0));
+            CompactPlace(sendButton, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 14), new Vector2(270, 84), new Vector2(1, 0));
             Compact(sendButton.GetComponentInChildren<TextMeshProUGUI>()).fontSize = 32;
             // 문양 아래에는 뜻을 적지 않는다. 도감을 열어 모양을 찾아보며 읽는다
             var lexButton = MakeButton("LexiconButton", pt, "도감 (Tab)", 24, 52);
-            Place((RectTransform)lexButton.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -18), new Vector2(220, 52), new Vector2(1, 1));
-            CompactPlace(lexButton, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-36, -12), new Vector2(260, 66), new Vector2(1, 1));
+            Place((RectTransform)lexButton.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(0, -56), new Vector2(220, 52), new Vector2(1, 1));
+            CompactPlace(lexButton, new Vector2(1, 1), new Vector2(1, 1), new Vector2(0, -30), new Vector2(260, 66), new Vector2(1, 1));
             Compact(lexButton.GetComponentInChildren<TextMeshProUGUI>()).fontSize = 30;
             var puzzle = puzzleBg.gameObject.AddComponent<PuzzlePresenter>();
+            hudText.transform.SetAsLastSibling(); // 퍼즐 중에도 게이지가 보이게
 
             // 이름 입력창 (3장 지안)
             var nameBg = Panel("NameInputPanel", canvas, new Color(Navy.r, Navy.g, Navy.b, 0.96f));
@@ -337,6 +373,9 @@ namespace LastTranslator.EditorTools
             Set(puzzle, "sendButton", sendButton);
             Set(puzzle, "lexiconButton", lexButton);
             Set(puzzle, "glyphView", glyphView);
+            Set(puzzle, "headingLeft", pHeadL);
+            Set(puzzle, "headingRight", pHeadR);
+            SetBool(puzzle, "promptBesideOptions", true);
             Set(nameInput, "inputField", field);
             Set(nameInput, "submitButton", nameSubmit);
             Set(screenFx, "background", background);
