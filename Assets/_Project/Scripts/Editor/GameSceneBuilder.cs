@@ -418,44 +418,55 @@ namespace LastTranslator.EditorTools
             Stretch(menuRoot);
             var menus = menuRoot.gameObject.AddComponent<MenuController>();
 
-            // 시작 화면
+            // 시작 화면 (피그마 컨셉 "수심 기록" 1번): 오른쪽 동심원 파동과 문양은 배경 그림, 왼쪽에 기록 표지·제목·글자 메뉴
             var title = Panel("TitlePanel", menuRoot, Color.white);
             Stretch(title.rectTransform);
-            title.sprite = backgrounds.FirstOrDefault(b => b.name == "bg_resonance_room");
+            title.sprite = backgrounds.FirstOrDefault(b => b.name == "bg_title")
+                           ?? backgrounds.FirstOrDefault(b => b.name == "bg_resonance_room");
             if (title.sprite == null) title.color = Navy;
-            var shade = Panel("Shade", title.transform, new Color(Navy.r, Navy.g, Navy.b, 0.6f));
+            var shade = Panel("Shade", title.transform, new Color(Navy.r, Navy.g, Navy.b, 0f));
             Stretch(shade.rectTransform);
-            var emblem = Panel("Emblem", title.transform, new Color(Teal.r, Teal.g, Teal.b, 0.55f));
-            emblem.sprite = library != null ? library.CoreSprite(CoreGlyph.Echo) : null;
-            emblem.preserveAspect = true;
-            emblem.raycastTarget = false;
-            if (emblem.sprite == null) emblem.enabled = false;
-            Place(emblem.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -80), new Vector2(200, 200), new Vector2(0, 1));
-            var gameTitle = Text("GameTitle", title.transform, 104, Paper, TextAlignmentOptions.TopLeft);
+            shade.raycastTarget = false;
+            var rec = Text("RecTag", title.transform, 20, Teal, TextAlignmentOptions.TopLeft);
+            rec.text = "REC 001  ·  부표 기지  ·  수심 기록";
+            rec.characterSpacing = 8;
+            Place(rec.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -290), new Vector2(900, 34), new Vector2(0, 1));
+            var gameTitle = Text("GameTitle", title.transform, 100, Paper, TextAlignmentOptions.TopLeft);
             gameTitle.font = _serif;
             gameTitle.text = "마지막 번역가";
-            gameTitle.fontStyle = FontStyles.Bold;
-            Place(gameTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -290), new Vector2(1000, 140), new Vector2(0, 1));
-            var tagline = Text("Tagline", title.transform, 30, Gray, TextAlignmentOptions.TopLeft);
+            gameTitle.textWrappingMode = TextWrappingModes.NoWrap;
+            Place(gameTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(154, -336), new Vector2(1000, 130), new Vector2(0, 1));
+            var tagline = Text("Tagline", title.transform, 32, Gray, TextAlignmentOptions.TopLeft);
             tagline.font = _serif;
             tagline.text = "서로 완전히 이해하려면 나를 잃어야 하는가?";
-            Place(tagline.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(166, -440), new Vector2(1200, 50), new Vector2(0, 1));
-            // 버튼 묶음 위끝(아래에서 100 + 368 = 468)이 한 줄 소개(위에서 490)와 120px쯤 떨어지게
-            var titleCol = VColumn("Buttons", title.transform, new Vector2(160, 100), 440, 12);
-            var tContinue = MakeButton("Continue", titleCol, "이어하기", 28, 64);
-            var tNew = MakeButton("NewGame", titleCol, "새로 시작", 28, 64);
-            var tLoad = MakeButton("Load", titleCol, "불러오기", 28, 64);
-            var tSettings = MakeButton("Settings", titleCol, "설정", 28, 64);
-            var tQuit = MakeButton("Quit", titleCol, "끝내기", 28, 64);
-            // 기록 묶음: 주 버튼 줄 오른쪽, 아래끝을 맞춘다
-            var extraCol = VColumn("Records", title.transform, new Vector2(640, 100), 320, 12);
-            var tEndings = MakeButton("Endings", extraCol, "엔딩 기록", 26, 64);
-            var tLexicon = MakeButton("Lexicon", extraCol, "공명어 도감", 26, 64);
-            var tPeople = MakeButton("People", extraCol, "인물 기록", 26, 64);
-            var tArchive = MakeButton("Archive", extraCol, "설정 자료집", 26, 64);
+            Place(tagline.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -494), new Vector2(1000, 50), new Vector2(0, 1));
+            // 글자 메뉴: 위끝이 위에서 630
+            var titleCol = VColumn("Buttons", title.transform, new Vector2(160, 150), 420, 8);
+            var tContinue = MakeTextItem("Continue", titleCol, "이어하기", 32, 56);
+            var tNew = MakeTextItem("NewGame", titleCol, "새로 시작", 32, 56);
+            var tLoad = MakeTextItem("Load", titleCol, "불러오기", 32, 56);
+            var tSettings = MakeTextItem("Settings", titleCol, "설정", 32, 56);
+            var tQuit = MakeTextItem("Quit", titleCol, "끝내기", 32, 56);
+            // 기록 묶음: 아래쪽에 가로 한 줄
+            var extraRow = new GameObject("Records", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
+            extraRow.SetParent(title.transform, false);
+            Place(extraRow, Vector2.zero, Vector2.zero, new Vector2(160, 84), new Vector2(1000, 44), Vector2.zero);
+            var recRow = extraRow.GetComponent<HorizontalLayoutGroup>();
+            recRow.spacing = 28;
+            recRow.childAlignment = TextAnchor.MiddleLeft;
+            recRow.childControlWidth = recRow.childControlHeight = true;
+            recRow.childForceExpandWidth = recRow.childForceExpandHeight = false;
+            var tEndings = MakeTextItem("Endings", extraRow, "엔딩 기록", 24, 44, 160);
+            var tLexicon = MakeTextItem("Lexicon", extraRow, "공명어 도감", 24, 44, 180);
+            var tPeople = MakeTextItem("People", extraRow, "인물 기록", 24, 44, 160);
+            var tArchive = MakeTextItem("Archive", extraRow, "설정 자료집", 24, 44, 260);
             tArchive.GetComponentInChildren<TextMeshProUGUI>().richText = true;
-            var note = Text("Note", title.transform, 24, Teal, TextAlignmentOptions.BottomRight);
-            Place(note.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-72, 56), new Vector2(600, 40), new Vector2(1, 0));
+            var ver = Text("Version", title.transform, 18, Gray, TextAlignmentOptions.BottomLeft);
+            ver.text = "v" + PlayerSettings.bundleVersion.Replace("(Alpha)", " alpha");
+            ver.characterSpacing = 6;
+            Place(ver.rectTransform, Vector2.zero, Vector2.zero, new Vector2(160, 40), new Vector2(600, 30), Vector2.zero);
+            var note = Text("Note", title.transform, 22, Teal, TextAlignmentOptions.BottomRight);
+            Place(note.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-72, 40), new Vector2(700, 36), new Vector2(1, 0));
 
             // 일시정지
             var pause = Dim("PausePanel", menuRoot);
@@ -625,7 +636,7 @@ namespace LastTranslator.EditorTools
             Place(tabs, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -186), new Vector2(810, 60), new Vector2(0, 1));
             var hl = tabs.GetComponent<HorizontalLayoutGroup>();
             hl.spacing = 10;
-            hl.childControlWidth = hl.childControlHeight = true;
+            recRow.childControlWidth = recRow.childControlHeight = true;
             hl.childForceExpandWidth = hl.childForceExpandHeight = true;
             var tabTemplate = MakeButton("TabTemplate", tabs, "탭", 26, 60);
             tabTemplate.GetComponentInChildren<TextMeshProUGUI>().richText = true;
@@ -1054,6 +1065,29 @@ namespace LastTranslator.EditorTools
             var fx = img.gameObject.AddComponent<ButtonAccent>();
             Set(fx, "accent", accent);
             Set(fx, "outline", outline);
+            return button;
+        }
+
+        /// <summary>시작 화면 글자 메뉴 한 줄: 줄표 + 글자. 바탕 없이, 고르면 줄표가 길어지고 공명색이 된다 (ButtonAccent).</summary>
+        static Button MakeTextItem(string name, Transform parent, string label, float size, float height, float width = -1)
+        {
+            var img = Panel(name, parent, new Color(0, 0, 0, 0)); // 눌리는 자리만
+            var le = img.gameObject.AddComponent<LayoutElement>();
+            le.preferredHeight = height;
+            if (width > 0) le.preferredWidth = width;
+            var button = img.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            img.gameObject.AddComponent<ButtonSound>();
+            var dash = Panel("Dash", img.transform, Gray);
+            dash.raycastTarget = false;
+            Place(dash.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(14, 2), new Vector2(0, 0.5f));
+            var text = Text("Label", img.transform, size, Gray, TextAlignmentOptions.MidlineLeft);
+            text.text = label;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            Stretch(text.rectTransform, new Vector2(48, 0), Vector2.zero);
+            var fx = img.gameObject.AddComponent<ButtonAccent>();
+            Set(fx, "dash", dash.rectTransform);
+            Set(fx, "label", text);
             return button;
         }
 

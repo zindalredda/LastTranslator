@@ -15,11 +15,14 @@ namespace LastTranslator.UI
         [SerializeField] Outline outline;
         [SerializeField] TMPro.TMP_Text index;
         [SerializeField] bool wrongWhenDisabled; // 퍼즐 보기: 눌러 둘 수 없게 되면 틀린 답이라 붉게 긋는다
+        [SerializeField] RectTransform dash;     // 시작 화면 글자 메뉴: 앞의 줄표가 고르면 길어지고 공명색이 된다
+        [SerializeField] TMPro.TMP_Text label;   // 시작 화면 글자 메뉴: 글자색 (보통 회색, 고르면 종이색, 막히면 흐림)
 
         public static readonly Color Line = new Color(0.141f, 0.251f, 0.361f);  // #24405C
         public static readonly Color Teal = new Color(0.247f, 0.820f, 0.769f);  // #3FD1C4
         public static readonly Color Red = new Color(0.878f, 0.337f, 0.294f);   // #E0564B
         static readonly Color Mist = new Color(0.541f, 0.580f, 0.620f);         // #8A949E
+        static readonly Color Paper = new Color(0.929f, 0.902f, 0.839f);        // #EDE6D6
 
         Button _button;
         bool _hover, _selected, _wasInteractable = true;
@@ -58,6 +61,14 @@ namespace LastTranslator.UI
             if (accent != null) accent.color = c;
             if (outline != null) outline.effectColor = new Color(c.r, c.g, c.b, lit || wrong ? 0.7f : 1f);
             if (index != null) index.color = lit ? Teal : Mist;
+            if (dash != null)
+            {
+                dash.sizeDelta = new Vector2(lit ? 32f : 14f, dash.sizeDelta.y);
+                var g = dash.GetComponent<Graphic>();
+                if (g != null) g.color = lit ? Teal : new Color(Mist.r, Mist.g, Mist.b, _button.interactable ? 0.7f : 0.3f);
+            }
+            if (label != null)
+                label.color = !_button.interactable ? new Color(Mist.r, Mist.g, Mist.b, 0.4f) : lit ? Paper : Mist;
         }
     }
 }

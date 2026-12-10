@@ -175,344 +175,6 @@ def svg(elements):
             + DEFS + "\n".join(elements) + "</svg>")
 
 
-# ── 장면 ─────────────────────────────
-
-def lab():
-    e = [rect(0, 0, W, H, "url(#wallWarm)"), rect(0, 760, W, 320, "#0E0C0A")]
-    rnd = random.Random(4)
-    # 녹음 테이프 상자가 쌓인 선반
-    for sx in (60, 1480):
-        for row in range(5):
-            y = 140 + row * 120
-            e.append(rect(sx, y + 96, 380, 10, "#2A241D"))
-            x = sx + 10
-            while x < sx + 360:
-                bw = rnd.randint(28, 52)
-                bh = rnd.randint(60, 94)
-                shade = rnd.choice(["#3A3026", "#332B22", "#43382C", "#2C251E"])
-                e.append(rect(x, y + 96 - bh, bw, bh, shade))
-                e.append(rect(x + 6, y + 96 - bh + 10, bw - 12, 8, "#5C5042", 'opacity="0.6"'))
-                x += bw + 4
-    # 음소거된 TV: 구조물 뉴스
-    e.append(rect(700, 150, 520, 320, "#06090D"))
-    tv = sky_and_sea(712, 162, 496, 296, 0.62, "duskSky", seed=3) + structure(960, 345, 0.55)
-    e += window(712, 162, 496, 296, tv, frame="#0C0F13", mullions=0)
-    e.append(rect(712, 418, 496, 40, "#000", 'opacity="0.65"'))
-    e.append(f'<text x="730" y="446" font-family="Malgun Gothic" font-size="22" fill="{PAPER}" opacity="0.85">태평양 구조물 47일째</text>')
-    # 책상, 녹음기, 램프
-    e.append(rect(520, 640, 880, 26, "#2B241D"))
-    e.append(rect(560, 666, 20, 200, "#1C1814"))
-    e.append(rect(1340, 666, 20, 200, "#1C1814"))
-    e.append(rect(860, 590, 150, 50, "#4A4036"))
-    e.append(f'<circle cx="900" cy="615" r="14" fill="#1A1612" stroke="#7A6A58" stroke-width="3"/>')
-    e.append(f'<circle cx="970" cy="615" r="14" fill="#1A1612" stroke="#7A6A58" stroke-width="3"/>')
-    e.append(f'<ellipse cx="1250" cy="600" rx="260" ry="200" fill="url(#amberPool)" opacity="0.35"/>')
-    e.append(f'<path d="M1230,640 L1250,520 L1300,500" stroke="#2E2822" stroke-width="8" fill="none"/>')
-    e.append(f'<path d="M1270,490 L1340,500 L1320,530 Z" fill="#3A3128"/>')
-    return e + vignette()
-
-
-def helicopter():
-    e = [rect(0, 0, W, H, "#0A0F15")]
-    # 둥근 창 두 개
-    for cx in (620, 1300):
-        inner = sky_and_sea(cx - 300, 140, 600, 460, 0.55, "duskSky", seed=cx) + structure(cx + (80 if cx > 1000 else -40), 400, 0.9)
-        cid = f"heli{cx}"
-        e.append(f'<clipPath id="{cid}"><rect x="{cx - 300}" y="140" width="600" height="460" rx="120"/></clipPath>')
-        e.append(f'<g clip-path="url(#{cid})">' + "\n".join(inner) + "</g>")
-        e.append(f'<rect x="{cx - 300}" y="140" width="600" height="460" rx="120" fill="none" stroke="#1E2731" stroke-width="22"/>')
-    # 선반과 컵 (물이 일정한 리듬으로 떨림)
-    e.append(rect(0, 690, W, 30, "#18202A"))
-    e.append(f'<path d="M930,690 L940,610 L1000,610 L1010,690 Z" fill="#26313C"/>')
-    for i, r in enumerate((10, 18, 26)):
-        e.append(f'<ellipse cx="970" cy="616" rx="{r}" ry="{r * 0.25}" fill="none" stroke="{TEAL}" stroke-opacity="{0.5 - i * 0.13:.2f}" stroke-width="1.6"/>')
-    e.append(rect(0, 720, W, 360, "#0B1016"))
-    return e + vignette()
-
-
-def helipad():
-    e = sky_and_sea(0, 0, W, H, 0.52, "duskSky", seed=7) + structure(1240, 560, 1.6)
-    # 헬기장 갑판 (원근)
-    e.append(f'<path d="M-100,1080 L520,700 L1400,700 L2020,1080 Z" fill="#1A222B"/>')
-    e.append(f'<ellipse cx="960" cy="860" rx="420" ry="110" fill="none" stroke="{PAPER}" stroke-opacity="0.35" stroke-width="10"/>')
-    e.append(f'<text x="960" y="900" text-anchor="middle" font-family="Arial Black, Arial" font-weight="900" font-size="150" fill="{PAPER}" fill-opacity="0.22" transform="scale(1,0.45) translate(0,1100)">H</text>')
-    for x in range(560, 1400, 70):
-        e.append(rect(x, 696, 30, 6, "#E8C15A", 'opacity="0.5"'))
-    return e + vignette()
-
-
-
-
-
-
-
-def dream():
-    e = [rect(0, 0, W, H, "url(#deep)")]
-    rnd = random.Random(31)
-    # 위에서 내려오는 빛줄기
-    for i in range(6):
-        x = 300 + i * 260 + rnd.uniform(-60, 60)
-        e.append(f'<path d="M{x},0 L{x + 90},0 L{x + 260},1080 L{x + 120},1080 Z" fill="#9FC4E0" opacity="0.04"/>')
-    # 이름 없는 수많은 빛 ("여기"라고만 부르는 목소리들)
-    for i in range(140):
-        x, y = rnd.uniform(0, W), rnd.uniform(80, 900)
-        r = rnd.uniform(1.5, 6)
-        op = rnd.uniform(0.25, 0.9)
-        col = TEAL if rnd.random() < 0.8 else PAPER
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r * 3:.1f}" fill="{col}" opacity="{op * 0.3:.2f}" filter="url(#glowS)"/>')
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="{col}" opacity="{op:.2f}"/>')
-    # 물방울
-    for i in range(24):
-        x, y = rnd.uniform(0, W), rnd.uniform(0, H)
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.uniform(3, 9):.1f}" fill="none" stroke="{PAPER}" stroke-opacity="0.15" stroke-width="1.5"/>')
-    return e + vignette()
-
-
-def cafeteria():
-    e = [rect(0, 0, W, H, "url(#wall)"), rect(0, 740, W, 340, "url(#floor)")]
-    # 긴 창: 수평선에 군함들
-    inner = sky_and_sea(80, 120, 1060, 400, 0.6, "duskSky", seed=41) + structure(820, 360, 0.7)
-    for i, x in enumerate((260, 420, 590)):
-        y = 360
-        inner.append(f'<path d="M{x - 50},{y} L{x + 50},{y} L{x + 40},{y + 12} L{x - 40},{y + 12} Z" fill="#0A1118"/>')
-        inner.append(rect(x - 12, y - 22, 24, 22, "#0A1118"))
-        inner.append(rect(x - 2, y - 40, 4, 18, "#0A1118"))
-    e += window(80, 120, 1060, 400, inner, mullions=3)
-    # 벽걸이 TV: 시위
-    e.append(rect(1340, 160, 460, 270, "#06090D"))
-    e.append(rect(1356, 176, 428, 238, "#2A2F36"))
-    for i in range(9):
-        x = 1380 + i * 46
-        e.append(f'<circle cx="{x}" cy="320" r="14" fill="#14181D"/>')
-        e.append(rect(x - 16, 334, 32, 70, "#14181D"))
-    e.append(rect(1390, 230, 150, 60, PAPER, 'opacity="0.55"'))
-    e.append(rect(1600, 240, 150, 60, PAPER, 'opacity="0.55"'))
-    # 테이블들
-    for x in (220, 760, 1300):
-        e.append(f'<path d="M{x},700 L{x + 420},700 L{x + 460},760 L{x - 40},760 Z" fill="#232C36"/>')
-        e.append(rect(x + 190, 760, 20, 120, "#141A21"))
-    e += ceiling_light(500, 30, 900, 0.16)
-    return e + vignette()
-
-
-def dohyun_office():
-    e = [rect(0, 0, W, H, "url(#wall)"), rect(0, 760, W, 320, "url(#floor)")]
-    inner = sky_and_sea(1260, 150, 480, 380, 0.6, "duskSky", seed=51) + structure(1520, 380, 0.6)
-    e += window(1260, 150, 480, 380, inner, mullions=1)
-    # 정리된 책장
-    e.append(rect(120, 160, 420, 520, "#18212A"))
-    for row in range(4):
-        y = 180 + row * 125
-        e.append(rect(130, y + 100, 400, 8, "#26313B"))
-        for k in range(9):
-            e.append(rect(140 + k * 42, y + 30, 32, 70, "#2E3944", 'opacity="0.8"'))
-    # 책상, 서류 더미, 식은 커피
-    e.append(rect(640, 640, 760, 26, "#28323C"))
-    e.append(rect(660, 666, 18, 160, "#151C24"))
-    e.append(rect(1362, 666, 18, 160, "#151C24"))
-    for i in range(6):
-        e.append(rect(760 + i * 2, 620 - i * 8, 220, 8, PAPER, f'opacity="{0.55 - i * 0.05:.2f}"'))
-    e.append(f'<path d="M1150,640 L1158,590 L1206,590 L1214,640 Z" fill="#3A444E"/>')
-    e.append(f'<ellipse cx="1182" cy="592" rx="24" ry="5" fill="#1A140F"/>')
-    return e + vignette()
-
-
-def sea_hanla():
-    # 함교 카메라 영상: 뱃머리, 가까워지는 구조물, 계기 오버레이
-    e = sky_and_sea(0, 0, W, H, 0.5, "duskSky", seed=61) + structure(1080, 540, 2.2)
-    e.append(f'<path d="M560,1080 L900,720 L1020,720 L1360,1080 Z" fill="#141B22"/>')
-    e.append(f'<path d="M900,720 L1020,720 L960,690 Z" fill="#1C252E"/>')
-    e.append(rect(940, 600, 6, 100, "#1C252E"))
-    # 화면 잡음과 주사선
-    for y in range(0, H, 6):
-        e.append(f'<line x1="0" y1="{y}" x2="{W}" y2="{y}" stroke="#000" stroke-opacity="0.18" stroke-width="2"/>')
-    e.append(f'<text x="70" y="90" font-family="Consolas, monospace" font-size="30" fill="{PAPER}" opacity="0.8">HALLA · BRIDGE CAM 02</text>')
-    e.append(f'<text x="70" y="132" font-family="Consolas, monospace" font-size="26" fill="{RED}" opacity="0.85">● REC  1.2 km</text>')
-    for (x, y) in ((60, 60), (1860, 60), (60, 700), (1860, 700)):
-        sx = 1 if x < 960 else -1
-        sy = 1 if y < 400 else -1
-        e.append(f'<path d="M{x},{y + 40 * sy} L{x},{y} L{x + 40 * sx},{y}" fill="none" stroke="{PAPER}" stroke-opacity="0.6" stroke-width="3"/>')
-    e.append(f'<path d="M940,420 h-30 M980,420 h30 M960,400 v-20 M960,440 v20" stroke="{PAPER}" stroke-opacity="0.5" stroke-width="2"/>')
-    return e + vignette()
-
-
-def deck():
-    e = sky_and_sea(0, 0, W, H, 0.5, "nightSky", seed=71) + structure(560, 540, 1.1)
-    rnd = random.Random(72)
-    for i in range(60):
-        e.append(f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, 380):.0f}" r="{rnd.uniform(0.8, 1.8):.1f}" fill="{PAPER}" opacity="{rnd.uniform(0.2, 0.6):.2f}"/>')
-    # 갑판과 난간
-    e.append(rect(0, 760, W, 320, "#0D141B"))
-    e.append(rect(0, 640, W, 8, "#2A3540"))
-    e.append(rect(0, 700, W, 5, "#2A3540"))
-    for x in range(40, W, 120):
-        e.append(rect(x, 640, 8, 130, "#2A3540"))
-    # 바람에 날리는 선
-    for i in range(14):
-        y = rnd.uniform(120, 600)
-        x = rnd.uniform(0, W)
-        e.append(f'<path d="M{x:.0f},{y:.0f} q80,-8 180,0" stroke="{PAPER}" stroke-opacity="0.08" stroke-width="2" fill="none"/>')
-    return e + vignette()
-
-
-def control_room():
-    e = [rect(0, 0, W, H, "#121A22"), rect(0, 720, W, 360, "url(#floor)")]
-    # 유리창 너머 공명실 (의자와 청록 빛)
-    inner = [rect(560, 120, 800, 420, "#071420"),
-             f'<ellipse cx="960" cy="470" rx="300" ry="70" fill="url(#tealPool)" opacity="0.7"/>',
-             f'<path d="M920,330 L1000,330 L1012,450 L908,450 Z" fill="#0F1B26"/>',
-             f'<ellipse cx="960" cy="320" rx="30" ry="10" fill="none" stroke="{TEAL}" stroke-width="3" opacity="0.8"/>']
-    e += window(560, 120, 800, 420, inner, frame="#22303C", mullions=0)
-    e.append(rect(560, 120, 800, 420, "#9FC4E0", 'opacity="0.05"'))
-    # 콘솔과 모니터
-    e.append(f'<path d="M120,640 L1800,640 L1900,760 L20,760 Z" fill="#1A2530"/>')
-    for i, x in enumerate((180, 420, 1360, 1600)):
-        e.append(rect(x, 470, 200, 140, "#0A1118"))
-        e.append(rect(x + 10, 480, 180, 120, TEAL if i % 2 == 0 else "#6FA8FF", 'opacity="0.16"'))
-        for k in range(5):
-            e.append(rect(x + 20, 495 + k * 20, 100 + (k * 37 % 60), 6, PAPER, 'opacity="0.25"'))
-        e.append(rect(x + 90, 610, 20, 30, "#0F161D"))
-    # 에너지 음료 캔
-    for i, x in enumerate((700, 735, 770, 1140, 1180)):
-        e.append(rect(x, 590 + (i % 2) * 6, 24, 50 - (i % 2) * 6, "#3A4652"))
-        e.append(rect(x, 600, 24, 10, "#6FA8FF", 'opacity="0.45"'))
-    return e + vignette()
-
-
-def quarters_bath():
-    # 4·5장 거울: 타일 벽, 세면대, 거울 속 해원이 반 박자 늦다(잔상이 어긋나 있음)
-    e = [rect(0, 0, W, H, "#1A2129"), rect(0, 800, W, 280, "#10161C")]
-    for y in range(0, 800, 80):
-        e.append(f'<line x1="0" y1="{y}" x2="{W}" y2="{y}" stroke="#232C36" stroke-width="3"/>')
-    for x in range(0, W, 80):
-        e.append(f'<line x1="{x}" y1="0" x2="{x}" y2="800" stroke="#232C36" stroke-width="3"/>')
-    mx, my, mw, mh = 620, 110, 680, 520
-    mirror = [rect(mx, my, mw, mh, "#2B3640"), rect(mx, my, mw, mh, "#9FC4E0", 'opacity="0.08"')]
-    # 거울 속: 반 박자 늦은 잔상(청록, 옆으로 비켜남)과 실루엣
-    mirror += [f'<g opacity="0.35" transform="translate(26,0)">'] + person(mx + mw / 2, my + mh + 140, 1.1, fill=TEAL) + ['</g>']
-    mirror += person(mx + mw / 2, my + mh + 140, 1.1, fill="#0A1016")
-    e += window(mx, my, mw, mh, mirror, frame="#3A4652", mullions=0)
-    e.append(f'<path d="M{mx + 40},{my + 30} L{mx + 160},{my + 30} L{mx + 60},{my + 200} Z" fill="{PAPER}" opacity="0.05"/>')
-    # 세면대
-    e.append(f'<path d="M680,690 L1240,690 L1200,760 L720,760 Z" fill="#C9CFD2" opacity="0.22"/>')
-    e.append(rect(940, 650, 40, 40, "#3A4652"))
-    e += ceiling_light(760, 40, 400, 0.3)
-    return e + vignette()
-
-
-def chorus_memory():
-    # 4장 깊은 접속: 수많은 빛(제각기 다른 색)이 가운데로 모여 하나의 큰 빛이 된다
-    e = [rect(0, 0, W, H, "url(#deep)")]
-    rnd = random.Random(81)
-    colors = [TEAL, PAPER, "#6FA8FF", "#E8C15A", RED, "#9AA3AD"]
-    cx, cy = 960, 430
-    e.append(f'<ellipse cx="{cx}" cy="{cy}" rx="420" ry="300" fill="url(#tealPool)" opacity="0.6"/>')
-    for i in range(260):
-        a = rnd.uniform(0, math.tau)
-        d = rnd.uniform(0, 1) ** 0.7 * 900
-        x, y = cx + math.cos(a) * d, cy + math.sin(a) * d * 0.6
-        near = max(0.0, 1 - d / 900)
-        col = TEAL if rnd.random() < near * 0.9 else rnd.choice(colors)
-        r = rnd.uniform(1.5, 5) * (0.6 + near)
-        op = rnd.uniform(0.3, 0.95)
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r * 3:.1f}" fill="{col}" opacity="{op * 0.28:.2f}" filter="url(#glowS)"/>')
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="{col}" opacity="{op:.2f}"/>')
-    # 가운데 하나 된 빛
-    e.append(f'<circle cx="{cx}" cy="{cy}" r="90" fill="{TEAL}" opacity="0.5" filter="url(#glow)"/>')
-    e.append(f'<circle cx="{cx}" cy="{cy}" r="34" fill="{PAPER}" opacity="0.85"/>')
-    for r, op in ((120, 0.5), (170, 0.3), (230, 0.15)):
-        e.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{TEAL}" stroke-opacity="{op}" stroke-width="2.5"/>')
-    return e + vignette()
-
-
-def memory_edge():
-    # 기억의 가장자리: 빛이 드문 곳. 에코의 빛이 해원의 윤곽을 닮아 있다
-    e = [rect(0, 0, W, H, "#03070D")]
-    rnd = random.Random(91)
-    for i in range(50):
-        x, y = rnd.uniform(0, W), rnd.uniform(0, 900)
-        r = rnd.uniform(1, 3)
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="{TEAL}" opacity="{rnd.uniform(0.1, 0.45):.2f}"/>')
-    e.append(f'<ellipse cx="960" cy="760" rx="380" ry="60" fill="url(#tealPool)" opacity="0.35"/>')
-    outline = person(960, 780, 1.6, fill="none")
-    e.append('<g fill="none" stroke="#3FD1C4" stroke-width="4" opacity="0.5" filter="url(#glowS)">' + "".join(
-        o for o in outline if not o.startswith('<g') and not o.startswith('</g')) + '</g>')
-    e.append('<g fill="none" stroke="#3FD1C4" stroke-width="2" opacity="0.85">' + "".join(
-        o for o in outline if not o.startswith('<g') and not o.startswith('</g')) + '</g>')
-    # 윤곽 안에서 흩어지는 점들 (아직 다 닮지 않음)
-    for i in range(40):
-        x, y = 960 + rnd.gauss(0, 50), 780 - rnd.uniform(40, 360)
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.uniform(1.5, 3.5):.1f}" fill="{PAPER}" opacity="{rnd.uniform(0.2, 0.7):.2f}"/>')
-    return e + vignette()
-
-
-def nursing_home():
-    # 바닷가 요양원: 창가에 앉은 아버지(뒷모습), 옆의 빈 의자, 수평선의 등대(호박색)
-    e = [rect(0, 0, W, H, "url(#wallWarm)"), rect(0, 780, W, 300, "#141210")]
-    inner = sky_and_sea(300, 110, 1320, 560, 0.58, "duskSky", seed=101)
-    lx, ly = 1420, 110 + 560 * 0.58
-    inner.append(f'<path d="M{lx - 8},{ly} L{lx - 5},{ly - 60} L{lx + 5},{ly - 60} L{lx + 8},{ly} Z" fill="#0A0D10"/>')
-    inner.append(f'<path d="M{lx},{ly - 62} L{lx - 520},{ly - 120} L{lx - 520},{ly - 20} Z" fill="{AMBER}" opacity="0.10"/>')
-    inner.append(f'<circle cx="{lx}" cy="{ly - 62}" r="26" fill="url(#amberPool)"/>')
-    inner.append(f'<circle cx="{lx}" cy="{ly - 62}" r="5" fill="{AMBER}"/>')
-    inner += structure(600, ly, 0.45, bright=0.6)
-    e += window(300, 110, 1320, 560, inner, frame="#3A332B", mullions=2)
-    e.append(f'<ellipse cx="960" cy="800" rx="620" ry="70" fill="url(#amberPool)" opacity="0.25"/>')
-    e += seated(820, 850, 1.2, fill="#0B0A09")
-    # 빈 의자 (해원의 자리)
-    e.append(rect(1040, 810, 130, 14, "#2A241E"))
-    e.append(rect(1050, 700, 10, 110, "#2A241E"))
-    e.append(rect(1044, 824, 8, 30, "#2A241E"))
-    e.append(rect(1158, 824, 8, 30, "#2A241E"))
-    return e + vignette()
-
-
-def sea_dusk():
-    # 18시의 바다: 수평선에 줄지은 함대, 빛이 약해진 구조물
-    e = sky_and_sea(0, 0, W, H, 0.55, "duskSky", seed=111)
-    e += structure(1180, 594, 1.4, bright=0.55)
-    rnd = random.Random(112)
-    for i in range(11):
-        x = 120 + i * 150 + rnd.uniform(-30, 30)
-        if 980 < x < 1380:
-            continue
-        y = 594
-        sc = rnd.uniform(0.7, 1.1)
-        e.append(f'<path d="M{x - 60 * sc:.0f},{y} L{x + 60 * sc:.0f},{y} L{x + 48 * sc:.0f},{y + 14 * sc:.0f} L{x - 48 * sc:.0f},{y + 14 * sc:.0f} Z" fill="#07090C"/>')
-        e.append(rect(round(x - 14 * sc), round(y - 26 * sc), round(28 * sc), round(26 * sc), "#07090C"))
-        e.append(rect(round(x - 2), round(y - 48 * sc), 4, round(22 * sc), "#07090C"))
-        e.append(f'<circle cx="{x:.0f}" cy="{y - 50 * sc:.0f}" r="3" fill="{RED}" opacity="0.8"/>')
-    e.append(rect(0, 0, W, H, "#2A0F14", 'opacity="0.12"'))
-    return e + vignette()
-
-
-def chorus_harmony():
-    # 엔딩 E: 꺼져 가던 빛들이 각자 다른 색으로 켜진다. 가운데에 [어울림]의 두 테두리(닫힌 원과 열린 원)가 맞물린다
-    e = [rect(0, 0, W, H, "url(#deep)")]
-    rnd = random.Random(121)
-    tones = [PAPER, "#9AA3AD", "#6FA8FF", "#E8C15A", RED, TEAL]
-    cx, cy = 960, 420
-    for i in range(300):
-        a = rnd.uniform(0, math.tau)
-        d = 260 + rnd.uniform(0, 1) ** 0.8 * 760
-        x, y = cx + math.cos(a) * d, cy + math.sin(a) * d * 0.62
-        col = tones[i % len(tones)]
-        r = rnd.uniform(1.8, 5)
-        op = rnd.uniform(0.45, 1.0)
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r * 3:.1f}" fill="{col}" opacity="{op * 0.3:.2f}" filter="url(#glowS)"/>')
-        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="{col}" opacity="{op:.2f}"/>')
-    blue = "#6FA8FF"
-    e.append(f'<ellipse cx="{cx}" cy="{cy}" rx="360" ry="260" fill="{blue}" opacity="0.10" filter="url(#glow)"/>')
-    rings = (f'<circle cx="{cx - 70}" cy="{cy}" r="150" fill="none" stroke="{blue}" stroke-width="7"/>'
-             f'<path d="M{cx + 70 + 150 * math.cos(math.radians(-60)):.1f},{cy + 150 * math.sin(math.radians(-60)):.1f} '
-             f'A150,150 0 1 1 {cx + 70 + 150 * math.cos(math.radians(240)):.1f},{cy + 150 * math.sin(math.radians(240)):.1f}" '
-             f'fill="none" stroke="{blue}" stroke-width="7" stroke-linecap="round"/>')
-    e.append(f'<g filter="url(#glow)" opacity="0.9">{rings}</g>')
-    e.append(rings)
-    e.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="{PAPER}"/>')
-    return e + vignette()
-
-
 # ── 2차 다듬기용 부품: 패널 벽, 원근 바닥, 빛 번짐, 안개, 가장자리 빛, 전경 흐림 ─────────────
 
 _gid = [0]
@@ -897,7 +559,906 @@ def briefing_room():
     return e + vignette()
 
 
+# ── 다시 그린 장면 (나머지 열다섯 곳) ─────────────
+
+SKIES = {
+    # 위, 가운데, 수평선, 수평선 빛
+    "night": ("#02060C", "#0B1828", "#1C3449", "#4F7E9A"),
+    "dusk": ("#070F1B", "#1A2C3F", "#4E5B66", "#D2A27C"),
+}
+
+
+def _blur(sd):
+    fid = _uid("b")
+    return fid, f'<filter id="{fid}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="{sd}"/></filter>'
+
+
+def blurred(elements, sd):
+    fid, f = _blur(sd)
+    return [f, f'<g filter="url(#{fid})">' + "".join(elements) + "</g>"]
+
+
+def seascape(x, y, w, h, horizon, kind="night", seed=0, sun=None, stars=None, clouds=True):
+    """하늘(그라데이션·수평선 빛·구름·별)과 원근 물결 바다. sun=(x, 색, 세기): 그 아래로 빛기둥이 바다에 비친다."""
+    top, mid, hor, glowc = SKIES[kind]
+    rnd = random.Random(seed)
+    hy = y + h * horizon
+    gid = _uid("s")
+    out = [f'<linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/>'
+           f'<stop offset="0.62" stop-color="{mid}"/><stop offset="1" stop-color="{hor}"/></linearGradient>',
+           f'<rect x="{x}" y="{y}" width="{w}" height="{hy - y:.0f}" fill="url(#{gid})"/>']
+    gx = sun[0] if sun else x + w * 0.6
+    out.append(glow_ellipse(gx, hy, w * 0.65, (hy - y) * 0.5, glowc, 0.24 if kind == "dusk" else 0.14))
+    if stars is None:
+        stars = kind == "night"
+    if stars:
+        for _ in range(int(w * h / 7000)):
+            sx, sy = x + rnd.uniform(0, w), y + rnd.uniform(0, (hy - y) * 0.8)
+            out.append(f'<circle cx="{sx:.0f}" cy="{sy:.0f}" r="{rnd.uniform(0.6, 1.7):.1f}" fill="#E8F1F7" opacity="{rnd.uniform(0.12, 0.7):.2f}"/>')
+    if clouds:
+        g = []
+        for _ in range(int(w / 150) + 3):
+            cx = x + rnd.uniform(-0.1, 1.1) * w
+            cy = y + (hy - y) * rnd.uniform(0.3, 0.92)
+            rx = rnd.uniform(0.08, 0.24) * w
+            ry = rx * rnd.uniform(0.05, 0.12)
+            g.append(f'<ellipse cx="{cx:.0f}" cy="{cy:.0f}" rx="{rx:.0f}" ry="{ry:.0f}" fill="{top}" opacity="{rnd.uniform(0.35, 0.7):.2f}"/>')
+            g.append(f'<ellipse cx="{cx:.0f}" cy="{cy + ry * 0.55:.0f}" rx="{rx * 0.8:.0f}" ry="{ry * 0.3:.0f}" fill="{glowc}" opacity="{rnd.uniform(0.05, 0.14):.2f}"/>')
+        out += blurred(g, max(5, h * 0.012))
+    sid = _uid("s")
+    out.append(f'<linearGradient id="{sid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{hor}"/>'
+               f'<stop offset="0.07" stop-color="{mid}"/><stop offset="1" stop-color="#02070D"/></linearGradient>')
+    out.append(f'<rect x="{x}" y="{hy:.0f}" width="{w}" height="{y + h - hy:.0f}" fill="url(#{sid})"/>')
+    out.append(f'<rect x="{x}" y="{hy - 1:.0f}" width="{w}" height="2" fill="{glowc}" opacity="0.28"/>')
+    sh = y + h - hy
+    rows = max(6, int(sh / 15))
+    for i in range(rows):
+        t = (i + 1) / rows
+        wy = hy + sh * t ** 1.8
+        for _ in range(int(3 + w / 220)):
+            wx = x + rnd.uniform(-0.05, 1) * w
+            wl = rnd.uniform(0.02, 0.09) * w * (0.4 + t)
+            out.append(f'<path d="M{wx:.0f},{wy:.0f} h{wl:.0f}" stroke="#9CC0D3" stroke-opacity="{0.04 + 0.11 * t:.2f}" stroke-width="{0.8 + t * 2.2:.1f}" stroke-linecap="round"/>')
+            out.append(f'<path d="M{wx + wl * 0.1:.0f},{wy + 2 + t * 5:.0f} h{wl * 0.8:.0f}" stroke="#01050A" stroke-opacity="{0.25 * t:.2f}" stroke-width="{1 + t * 3:.1f}" stroke-linecap="round"/>')
+    if sun:
+        sx, col, op = sun
+        n = int(sh / 6)
+        for i in range(n):
+            t = (i + 1) / n
+            wy = hy + sh * t ** 1.5
+            ww = (6 + t * 130) * rnd.uniform(0.4, 1.3)
+            ox = rnd.uniform(-1, 1) * t * 30
+            out.append(f'<rect x="{sx - ww / 2 + ox:.0f}" y="{wy:.0f}" width="{ww:.0f}" height="{1 + t * 3:.1f}" fill="{col}" opacity="{op * (1 - t * 0.7) * rnd.uniform(0.4, 1):.2f}"/>')
+    return out
+
+
+def ship(x, y, sc, fill="#05080B", light=RED):
+    """수평선의 군함 실루엣과 항해등."""
+    out = [f'<path d="M{x - 72 * sc:.0f},{y} L{x + 84 * sc:.0f},{y} L{x + 64 * sc:.0f},{y + 13 * sc:.0f} L{x - 62 * sc:.0f},{y + 13 * sc:.0f} Z" fill="{fill}"/>',
+           rect(round(x - 30 * sc), round(y - 20 * sc), round(50 * sc), round(20 * sc), fill),
+           rect(round(x - 18 * sc), round(y - 36 * sc), round(28 * sc), round(16 * sc), fill),
+           rect(round(x + 36 * sc), round(y - 8 * sc), round(16 * sc), round(8 * sc), fill),
+           f'<line x1="{x - 4 * sc:.0f}" y1="{y - 36 * sc:.0f}" x2="{x - 4 * sc:.0f}" y2="{y - 70 * sc:.0f}" stroke="{fill}" stroke-width="{max(1.5, 3 * sc):.1f}"/>',
+           f'<line x1="{x - 16 * sc:.0f}" y1="{y - 58 * sc:.0f}" x2="{x + 8 * sc:.0f}" y2="{y - 58 * sc:.0f}" stroke="{fill}" stroke-width="{max(1, 2 * sc):.1f}"/>',
+           f'<circle cx="{x - 4 * sc:.0f}" cy="{y - 72 * sc:.0f}" r="{8 * sc:.1f}" fill="{light}" opacity="0.35" filter="url(#glowS)"/>',
+           f'<circle cx="{x - 4 * sc:.0f}" cy="{y - 72 * sc:.0f}" r="{2.6 * sc:.1f}" fill="{light}"/>',
+           f'<rect x="{x - 2 * sc:.0f}" y="{y + 16 * sc:.0f}" width="{4 * sc:.1f}" height="{30 * sc:.0f}" fill="{light}" opacity="0.18"/>']
+    return out
+
+
+def lab():
+    # 아버지의 녹음실: 테이프 상자 선반, 음소거된 TV(구조물 뉴스), 녹음기, 호박색 스탠드
+    e = panel_wall(0, 0, W, 760, base="#1B1712", seam="#0F0C09", hi="#2A241C", every=300, seed=5, lit=(1300, AMBER, 0.10))
+    e += floor_persp(760, 960, color="#0E0B09", line="#1D1813", rows=8, cols=10, op=0.45)
+    rnd = random.Random(4)
+    for sx in (60, 1480):
+        e.append(rect(sx - 10, 110, 400, 630, "#0D0A07"))
+        for row in range(5):
+            y = 140 + row * 120
+            x = sx + 10
+            while x < sx + 360:
+                bw, bh = rnd.randint(26, 50), rnd.randint(62, 96)
+                e.append(rect(x, y + 96 - bh, bw, bh, rnd.choice(["#3A3026", "#332B22", "#43382C", "#2C251E", "#4A3C2E"])))
+                e.append(rect(x + 5, y + 106 - bh, bw - 10, 9, "#CDBB9C", f'opacity="{rnd.uniform(0.12, 0.32):.2f}"'))
+                e.append(rect(x, y + 96 - bh, 2, bh, "#000", 'opacity="0.35"'))
+                x += bw + 3
+            e.append(rect(sx, y + 96, 380, 10, "#3A3026"))
+            e.append(rim(sx, y + 96, sx + 380, y + 96, AMBER, 0.16 if sx > 1000 else 0.05))
+        e.append(rect(sx - 10, 110, 10, 630, "#1A150F"))
+        e.append(rect(sx + 380, 110, 10, 630, "#1A150F"))
+    # TV: 화면 빛이 벽에 번진다
+    e.append(glow_ellipse(960, 310, 540, 320, "#8FB7CC", 0.10))
+    e.append(rect(690, 140, 540, 340, "#050608"))
+    tv = seascape(712, 162, 496, 296, 0.62, "dusk", seed=3, sun=(960, TEAL, 0.35)) + structure(960, 345, 0.55)
+    for yy in range(162, 458, 4):
+        tv.append(rect(712, yy, 496, 1, "#000", 'opacity="0.22"'))
+    tv.append(rect(712, 418, 496, 40, "#000", 'opacity="0.65"'))
+    tv.append(f'<text x="730" y="446" font-family="Malgun Gothic" font-size="22" fill="{PAPER}" opacity="0.85">태평양 구조물 47일째</text>')
+    tv.append(rect(1140, 176, 52, 22, RED, 'opacity="0.8"'))
+    tv.append(f'<text x="1166" y="193" text-anchor="middle" font-family="Arial" font-weight="700" font-size="14" fill="{PAPER}">LIVE</text>')
+    e += window(712, 162, 496, 296, tv, frame="#0C0F13", mullions=0)
+    e += glass_streak(712, 162, 496, 296, 0.05)
+    e.append(rect(930, 480, 60, 30, "#0A0B0D"))
+    # 책상: 스탠드 쪽이 밝다
+    top = [(500, 640), (1420, 640), (1460, 676), (460, 676)]
+    e.append(f'<polygon points="{" ".join(f"{a},{b}" for a, b in top)}" fill="#2E261E"/>')
+    e.append(grad_poly(top, AMBER, 0.0, 0.16, x1=0, y1=0, x2=1, y2=0))
+    e.append(rect(460, 676, 1000, 14, "#17120D"))
+    e.append(rim(500, 640, 1420, 640, AMBER, 0.3))
+    e.append(rect(500, 690, 22, 180, "#120E0A"))
+    e.append(rect(1398, 690, 22, 180, "#120E0A"))
+    # 녹음기: 릴 두 개와 테이프, 바늘 계기
+    e.append(rect(800, 574, 270, 68, "#40362C"))
+    e.append(rect(800, 574, 270, 6, "#6A5C4C"))
+    e.append(rim(800, 574, 1070, 574, AMBER, 0.35))
+    for rx in (860, 1010):
+        e.append(f'<circle cx="{rx}" cy="600" r="30" fill="#17120E" stroke="#8A7760" stroke-width="2.5"/>')
+        for a in (0, 120, 240):
+            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+            e.append(f'<line x1="{rx + ca * 7:.1f}" y1="{600 + sa * 7:.1f}" x2="{rx + ca * 24:.1f}" y2="{600 + sa * 24:.1f}" stroke="#5A4C3C" stroke-width="3"/>')
+        e.append(f'<circle cx="{rx}" cy="600" r="6" fill="#8A7760"/>')
+    e.append(f'<path d="M860,630 L935,622 L1010,630" stroke="#2A1E14" stroke-width="3" fill="none"/>')
+    e.append(rect(918, 590, 34, 22, AMBER, 'opacity="0.35"'))
+    e.append(f'<line x1="935" y1="610" x2="943" y2="594" stroke="#1A120A" stroke-width="1.6"/>')
+    for k in range(5):
+        e.append(rect(820 + k * 18, 630, 12, 6, "#7A6A58"))
+    # 마이크
+    e.append(f'<path d="M700,640 L716,600 L716,540" stroke="#2A231C" stroke-width="5" fill="none"/>')
+    e.append(f'<rect x="704" y="500" width="24" height="44" rx="12" fill="#3A3128"/>')
+    e.append(rim(726, 504, 726, 540, AMBER, 0.3))
+    # 스탠드와 빛
+    e.append(spot_cone(1300, 520, 80, 460, 660, AMBER, 0.13))
+    e.append(glow_ellipse(1290, 650, 300, 46, AMBER, 0.32))
+    e.append(glow_ellipse(1300, 500, 140, 90, AMBER, 0.22))
+    e.append(f'<path d="M1210,640 L1236,520 L1290,486" stroke="#2E2822" stroke-width="8" fill="none"/>')
+    e.append(rect(1180, 632, 70, 10, "#2E2822"))
+    e.append(f'<path d="M1262,470 L1338,488 L1320,524 L1258,506 Z" fill="#3A3128"/>')
+    e.append(f'<ellipse cx="1292" cy="514" rx="26" ry="6" fill="#FFE2B0" opacity="0.9"/>')
+    # 머그와 종이
+    e.append(f'<path d="M1110,640 L1116,600 L1150,600 L1156,640 Z" fill="#3B332A"/>')
+    e.append(rim(1150, 602, 1156, 638, AMBER, 0.4))
+    e.append(f'<path d="M560,644 L700,644 L708,656 L566,656 Z" fill="#D8CCB4" opacity="0.25"/>')
+    e += haze(280, 320, "#C79A6A", 0.04)
+    e += dof([f'<path d="M-40,1080 L-40,860 Q100,820 240,860 L260,1080 Z" fill="#070503"/>'], 12)
+    return e + vignette()
+
+
+def helicopter():
+    # 헬기 안: 둥근 창 두 개 너머 구조물, 선반 위 컵의 물이 일정한 리듬으로 떨린다
+    e = [rect(0, 0, W, H, "#080C11")]
+    e.append(grad_poly([(0, 0), (W, 0), (W, 720), (0, 720)], "#1C2632", 0.0, 1.0))
+    for x in (180, 960, 1740):
+        e.append(rect(x - 20, 40, 40, 660, "#111820"))
+        e.append(rim(x - 20, 44, x - 20, 696, "#9FC4E0", 0.12))
+        for k in range(10):
+            e.append(f'<circle cx="{x}" cy="{80 + k * 64}" r="3" fill="#25313D"/>')
+    for yy in (110, 650):
+        for k in range(48):
+            e.append(f'<circle cx="{20 + k * 40}" cy="{yy}" r="2.5" fill="#202B36"/>')
+    # 천장 붉은 비상등
+    e.append(rect(930, 18, 60, 14, "#3A0E0E"))
+    e.append(rect(940, 22, 40, 8, RED, 'opacity="0.9"'))
+    e.append(glow_ellipse(960, 40, 360, 150, RED, 0.16))
+    for cx in (620, 1300):
+        scx = cx + (80 if cx > 1000 else -40)
+        cid = _uid("heli")
+        inner = seascape(cx - 300, 140, 600, 460, 0.55, "dusk", seed=cx, sun=(scx, TEAL, 0.45)) + structure(scx, 393, 0.9)
+        inner.append(f'<polygon points="{cx - 250},140 {cx - 160},140 {cx - 320},600 {cx - 410},600" fill="#DDEFF7" opacity="0.06"/>')
+        e.append(glow_ellipse(cx, 370, 420, 320, "#6FA7B8", 0.10))
+        e.append(f'<clipPath id="{cid}"><rect x="{cx - 300}" y="140" width="600" height="460" rx="120"/></clipPath>')
+        e.append(f'<g clip-path="url(#{cid})">' + "\n".join(inner) + "</g>")
+        e.append(f'<rect x="{cx - 300}" y="140" width="600" height="460" rx="120" fill="none" stroke="#1E2731" stroke-width="22"/>')
+        e.append(f'<rect x="{cx - 289}" y="151" width="578" height="438" rx="110" fill="none" stroke="#7FB8C4" stroke-opacity="0.18" stroke-width="2"/>')
+        e.append(grad_poly([(cx - 260, 720), (cx + 260, 720), (cx + 420, 1080), (cx - 380, 1080)], "#7FC8C4", 0.09, 0.0))
+    # 헤드셋 걸이
+    e.append(f'<path d="M110,300 A36,36 0 0 1 182,300" stroke="#2A3540" stroke-width="7" fill="none"/>')
+    e.append(f'<rect x="100" y="296" width="18" height="34" rx="6" fill="#2A3540"/>')
+    e.append(f'<rect x="174" y="296" width="18" height="34" rx="6" fill="#2A3540"/>')
+    e.append(f'<path d="M146,260 L146,240" stroke="#2A3540" stroke-width="4"/>')
+    # 선반과 컵
+    e.append(rect(0, 690, W, 30, "#18202A"))
+    e.append(rim(0, 690, W, 690, TEAL, 0.14))
+    e.append(f'<path d="M930,690 L940,610 L1000,610 L1010,690 Z" fill="#26313C"/>')
+    e.append(rim(1000, 612, 1010, 688, TEAL, 0.35))
+    e.append(f'<ellipse cx="970" cy="612" rx="30" ry="6" fill="#0E1C26"/>')
+    for i, r in enumerate((8, 15, 22, 29)):
+        e.append(f'<ellipse cx="970" cy="613" rx="{r}" ry="{r * 0.2:.1f}" fill="none" stroke="{TEAL}" stroke-opacity="{0.6 - i * 0.13:.2f}" stroke-width="1.4"/>')
+    e.append(rect(0, 720, W, 360, "#0A0E13"))
+    # 좌석 등받이와 안전띠
+    for x in (180, 520, 1400, 1740):
+        e.append(f'<rect x="{x - 110}" y="760" width="220" height="360" rx="26" fill="#121920"/>')
+        e.append(rim(x - 96, 764, x + 96, 764, "#9FC4E0", 0.14))
+        for dx in (-50, 50):
+            e.append(rect(x + dx - 9, 760, 18, 320, "#2A3138"))
+        e.append(rect(x - 22, 860, 44, 24, "#59636D"))
+    e += dof([f'<path d="M1780,0 L1980,0 L1980,1080 L1860,1080 Q1820,600 1780,0 Z" fill="#04070A"/>'], 12)
+    return e + vignette()
+
+
+def helipad():
+    # 헬기장: 노을 바다의 구조물, 원근으로 누운 갑판 표시, 투광등, 젖은 갑판의 반사
+    e = seascape(0, 0, W, H, 0.52, "dusk", seed=7, sun=(1240, TEAL, 0.55))
+    e += structure(1240, 562, 1.6)
+    e += haze(500, 140, "#A8C3CF", 0.07)
+
+    def P(px, pz):
+        s = 1 / (1 + 2 * pz)
+        return 960 + px * 1060 * s, 700 + 380 * (s - 1 / 3) / (2 / 3)
+
+    def poly(pts, fill, extra=""):
+        return f'<polygon points="{" ".join(f"{a:.0f},{b:.0f}" for a, b in (P(*p) for p in pts))}" fill="{fill}" {extra}/>'
+
+    # 갑판 끝 안전망과 난간
+    e.append(rect(560, 676, 800, 26, "#0C1117"))
+    for x in range(570, 1360, 14):
+        e.append(f'<line x1="{x}" y1="678" x2="{x + 10}" y2="700" stroke="#2A3540" stroke-width="1"/>')
+    e.append(poly([(-1, 1), (1, 1), (1, 0), (-1, 0)], "#1A222B"))
+    e.append(grad_poly([(560, 700), (1360, 700), (2020, 1080), (-100, 1080)], "#000", 0.0, 0.35))
+    # 젖은 갑판: 구조물 빛이 길게 비친다
+    e.append(grad_poly([(1150, 702), (1330, 702), (1760, 1080), (1240, 1080)], TEAL, 0.16, 0.0))
+    e.append(grad_poly([(780, 702), (1140, 702), (1180, 1080), (560, 1080)], "#D2A27C", 0.06, 0.0))
+    # 가장자리 노란 선
+    m = 0.06
+    for a, b in (((-1 + m, 1 - m * 0.5), (1 - m, 1 - m * 0.5)), ((1 - m, 1 - m * 0.5), (1 - m, m)),
+                 ((1 - m, m), (-1 + m, m)), ((-1 + m, m), (-1 + m, 1 - m * 0.5))):
+        (x1, y1), (x2, y2) = P(*a), P(*b)
+        e.append(f'<line x1="{x1:.0f}" y1="{y1:.0f}" x2="{x2:.0f}" y2="{y2:.0f}" stroke="#E8C15A" stroke-opacity="0.45" stroke-width="5"/>')
+    # 착륙 원과 H
+    ring = [P(0.46 * math.cos(t), 0.42 + 0.26 * math.sin(t)) for t in (i * math.tau / 72 for i in range(72))]
+    e.append(f'<polygon points="{" ".join(f"{a:.0f},{b:.0f}" for a, b in ring)}" fill="none" stroke="#E8C15A" stroke-opacity="0.5" stroke-width="12"/>')
+    for pts in (((-0.17, 0.3), (-0.11, 0.3), (-0.11, 0.56), (-0.17, 0.56)),
+                ((0.11, 0.3), (0.17, 0.3), (0.17, 0.56), (0.11, 0.56)),
+                ((-0.11, 0.41), (0.11, 0.41), (0.11, 0.45), (-0.11, 0.45))):
+        e.append(poly(pts, PAPER, 'opacity="0.38"'))
+    # 가장자리 등
+    for i in range(13):
+        u = -1 + i / 6
+        for pz in (0.02, 0.98):
+            x, y = P(u * 0.98, pz)
+            s = 1 / (1 + 2 * pz)
+            e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{10 * s:.1f}" fill="#9FE0A0" opacity="0.25" filter="url(#glowS)"/>')
+            e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{3.5 * s:.1f}" fill="#C8F5C0"/>')
+    # 투광등 두 개
+    for x, d in ((520, 1), (1400, -1)):
+        e.append(rect(x - 4, 480, 8, 220, "#121920"))
+        e.append(f'<path d="M{x},{486} L{x + 40 * d},{470} L{x + 46 * d},{490} Z" fill="#2A3540"/>')
+        e.append(glow_ellipse(x + 40 * d, 482, 60, 40, "#F2E8D0", 0.4))
+        e.append(grad_poly([(x + 30 * d, 486), (x + 52 * d, 482), (x + 420 * d, 1080), (x + 40 * d, 1080)], "#F2E8D0", 0.10, 0.0))
+    # 풍향 자루
+    e.append(rect(640, 560, 5, 140, "#121920"))
+    e.append(f'<path d="M645,566 L720,574 L716,590 L645,590 Z" fill="#C8704B" opacity="0.75"/>')
+    for k in range(3):
+        e.append(rect(660 + k * 18, 568 + k * 0.6, 8, 21, PAPER, 'opacity="0.35"'))
+    return e + vignette()
+
+
+def dream():
+    # 꿈: 물속처럼 깊은 곳. 위에서 빛이 내려오고, 이름 없는 빛들("여기")이 떠 있다
+    e = [rect(0, 0, W, H, "url(#deep)")]
+    rnd = random.Random(31)
+    e.append(glow_ellipse(960, -120, 1500, 520, "#5FA9C4", 0.26))
+    for i in range(16):
+        y = 20 + i * 9
+        d = f"M0,{y}"
+        for k in range(12):
+            d += f" q80,{rnd.uniform(-10, 10):.0f} 160,0"
+        e.append(f'<path d="{d}" stroke="#BFE6F2" stroke-opacity="{0.10 - i * 0.005:.3f}" stroke-width="2" fill="none"/>')
+    for i in range(8):
+        x = 120 + i * 240 + rnd.uniform(-60, 60)
+        tw = rnd.uniform(50, 140)
+        sk = rnd.uniform(120, 300)
+        e.append(grad_poly([(x, 0), (x + tw, 0), (x + tw + sk + 160, 1080), (x + sk, 1080)], "#9FD2E4", rnd.uniform(0.06, 0.12), 0.0))
+    far = []
+    for _ in range(260):
+        x, y = rnd.uniform(0, W), rnd.uniform(60, 980)
+        far.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.uniform(0.8, 2):.1f}" fill="{TEAL if rnd.random() < 0.8 else PAPER}" opacity="{rnd.uniform(0.15, 0.45):.2f}"/>')
+    e += blurred(far, 1.5)
+    for _ in range(120):
+        x, y = rnd.uniform(0, W), rnd.uniform(80, 900)
+        r = rnd.uniform(1.5, 5)
+        op = rnd.uniform(0.3, 0.9)
+        col = TEAL if rnd.random() < 0.8 else PAPER
+        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r * 3.2:.1f}" fill="{col}" opacity="{op * 0.3:.2f}" filter="url(#glowS)"/>')
+        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="{col}" opacity="{op:.2f}"/>')
+    near = []
+    for _ in range(12):
+        x, y = rnd.uniform(0, W), rnd.uniform(0, H)
+        near.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.uniform(24, 70):.0f}" fill="{TEAL}" opacity="{rnd.uniform(0.05, 0.14):.2f}"/>')
+    e += blurred(near, 14)
+    for _ in range(28):
+        x, y, r = rnd.uniform(0, W), rnd.uniform(0, H), rnd.uniform(3, 10)
+        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="#BFE6F2" fill-opacity="0.04" stroke="{PAPER}" stroke-opacity="0.18" stroke-width="1.4"/>')
+        e.append(f'<path d="M{x - r * 0.5:.1f},{y - r * 0.3:.1f} a{r * 0.6:.1f},{r * 0.6:.1f} 0 0 1 {r * 0.5:.1f},-{r * 0.4:.1f}" stroke="{PAPER}" stroke-opacity="0.5" stroke-width="1.2" fill="none"/>')
+    e.append(grad_poly([(0, 700), (W, 700), (W, H), (0, H)], "#01040A", 0.0, 0.8))
+    return e + vignette()
+
+
+def cafeteria():
+    # 식당: 긴 창 밖 수평선의 군함들, 벽걸이 TV의 시위 뉴스, 줄지은 테이블
+    e = panel_wall(0, 0, W, 740, base="#17202A", seam="#0C1219", hi="#25323F", every=300, seed=41, lit=(610, "#C9A27E", 0.06))
+    e += floor_persp(740, 960, color="#0D131A", line="#1A2430", rows=8, cols=12, op=0.45)
+    inner = seascape(80, 120, 1060, 400, 0.6, "dusk", seed=41, sun=(820, TEAL, 0.4)) + structure(820, 360, 0.7)
+    for x, sc in ((250, 0.7), (420, 0.55), (590, 0.62), (1010, 0.5)):
+        inner += ship(x, 360, sc)
+    e += window(80, 120, 1060, 400, inner, mullions=3)
+    e += glass_streak(80, 120, 1060, 400, 0.05)
+    e.append(rect(64, 520, 1092, 16, "#1E2832"))
+    e.append(rim(64, 520, 1156, 520, "#D2A27C", 0.2))
+    e.append(grad_poly([(80, 740), (1140, 740), (1320, 1080), (-120, 1080)], "#C9A27E", 0.07, 0.0))
+    # 벽걸이 TV: 시위
+    e.append(glow_ellipse(1570, 295, 400, 260, "#9FB8CC", 0.11))
+    e.append(rect(1572, 110, 6, 50, "#0E141A"))
+    e.append(rect(1340, 160, 460, 270, "#06090D"))
+    scr = [rect(1356, 176, 428, 238, "#3A3F46"), glow_ellipse(1570, 250, 300, 120, "#D8D2C2", 0.2)]
+    rnd = random.Random(42)
+    for row, (yy, s) in enumerate(((300, 0.8), (330, 1.0), (360, 1.2))):
+        for i in range(12):
+            x = 1360 + i * 38 + rnd.uniform(-8, 8) + row * 12
+            scr.append(f'<circle cx="{x:.0f}" cy="{yy:.0f}" r="{11 * s:.1f}" fill="#15191E"/>')
+            scr.append(rect(round(x - 14 * s), round(yy + 10 * s), round(28 * s), 90, "#15191E"))
+    for x, y in ((1380, 226), (1520, 238), (1650, 222)):
+        scr.append(f'<line x1="{x + 50}" y1="{y + 50}" x2="{x + 50}" y2="{y + 110}" stroke="#15191E" stroke-width="4"/>')
+        scr.append(rect(x, y, 100, 50, PAPER, 'opacity="0.6"'))
+        scr.append(rect(x + 12, y + 14, 60, 6, "#15191E", 'opacity="0.5"'))
+        scr.append(rect(x + 12, y + 28, 44, 6, "#15191E", 'opacity="0.5"'))
+    scr.append(rect(1356, 386, 428, 28, RED, 'opacity="0.75"'))
+    scr.append(f'<text x="1368" y="406" font-family="Malgun Gothic" font-weight="700" font-size="16" fill="{PAPER}">속보 · 세계 곳곳에서 "구조물 대화 중단" 시위</text>')
+    for yy in range(176, 414, 4):
+        scr.append(rect(1356, yy, 428, 1, "#000", 'opacity="0.2"'))
+    e += window(1356, 176, 428, 238, scr, frame="#06090D", mullions=0)
+    e += glass_streak(1356, 176, 428, 238, 0.04)
+    # 천장 등
+    for x in (300, 960, 1620):
+        e.append(rect(x - 200, 22, 400, 8, PAPER, 'opacity="0.45"'))
+        e.append(spot_cone(x, 30, 400, 900, 740, "#DDE8EF", 0.04))
+    # 테이블·의자·식판
+    for x in (220, 760, 1300):
+        e.append(f'<path d="M{x},700 L{x + 420},700 L{x + 460},760 L{x - 40},760 Z" fill="#232C36"/>')
+        e.append(grad_poly([(x, 700), (x + 420, 700), (x + 460, 760), (x - 40, 760)], "#DDE8EF", 0.10, 0.0))
+        e.append(rim(x, 700, x + 420, 700, "#DDE8EF", 0.3))
+        e.append(rect(x - 40, 760, 500, 10, "#141A21"))
+        e.append(rect(x + 190, 770, 20, 120, "#141A21"))
+        for k in range(3):
+            tx = x + 30 + k * 130
+            e.append(f'<path d="M{tx},712 L{tx + 80},712 L{tx + 86},726 L{tx - 4},726 Z" fill="#9AA3AD" opacity="0.28"/>')
+        e.append(f'<path d="M{x + 330},694 L{x + 332},676 L{x + 350},676 L{x + 352},694 Z" fill="#9AA3AD" opacity="0.4"/>')
+        for k in range(4):
+            cx0 = x - 10 + k * 140
+            e.append(f'<path d="M{cx0},640 L{cx0 + 60},640 L{cx0 + 64},700 L{cx0 - 4},700 Z" fill="#0F151C"/>')
+            e.append(rim(cx0 + 2, 641, cx0 + 58, 641, "#DDE8EF", 0.18))
+    e += haze(420, 300, "#8FA9BA", 0.05)
+    e += dof([f'<path d="M1700,1080 L1730,880 L1980,860 L1980,1080 Z" fill="#05080B"/>'], 12)
+    return e + vignette()
+
+
+def dohyun_office():
+    # 도현의 사무실: 블라인드 틈 사이 빛, 정리된 책장, 서류 더미와 식은 커피
+    e = panel_wall(0, 0, W, 760, base="#151C24", seam="#0B1016", hi="#232E3A", every=260, seed=51, lit=(1500, "#B9CFE0", 0.08))
+    e += floor_persp(760, 1100, color="#0C1218", line="#18212B", rows=8, cols=12, op=0.42)
+    inner = seascape(1260, 150, 480, 380, 0.6, "dusk", seed=51, sun=(1520, TEAL, 0.4)) + structure(1520, 378, 0.6)
+    for yy in range(150, 330, 14):
+        inner.append(rect(1260, yy, 480, 8, "#1C252E", 'opacity="0.92"'))
+        inner.append(rect(1260, yy + 7, 480, 1, "#C9D6DE", 'opacity="0.25"'))
+    e += window(1260, 150, 480, 380, inner, mullions=1)
+    e += glass_streak(1260, 150, 480, 380, 0.05)
+    e.append(f'<line x1="1300" y1="150" x2="1300" y2="420" stroke="#7A858F" stroke-width="1.5" opacity="0.6"/>')
+    e.append(rect(1244, 530, 512, 14, "#1E2730"))
+    e.append(rim(1244, 530, 1756, 530, "#D2A27C", 0.2))
+    # 창빛 줄무늬가 바닥에 눕는다
+    for k in range(6):
+        y0 = 760 + k * 50
+        e.append(grad_poly([(1100 - k * 60, y0), (1500 - k * 60, y0), (1460 - k * 70, y0 + 22), (1040 - k * 70, y0 + 22)], "#C9B39A", 0.07, 0.02))
+    # 책장: 바인더 칸
+    e.append(rect(110, 150, 440, 540, "#10171E"))
+    rnd = random.Random(52)
+    for row in range(4):
+        y = 170 + row * 125
+        x = 130
+        while x < 520:
+            bw = rnd.randint(24, 40)
+            tilt = rnd.random() < 0.08
+            c = rnd.choice(["#2E3944", "#26313B", "#3A4652", "#33404C", "#4A3E36"])
+            if tilt:
+                e.append(f'<polygon points="{x},{y + 100} {x + bw},{y + 100} {x + bw + 18},{y + 32} {x + 18},{y + 32}" fill="{c}"/>')
+                x += bw + 22
+                continue
+            e.append(rect(x, y + 30, bw, 70, c))
+            e.append(rect(x + 5, y + 44, bw - 10, 12, PAPER, 'opacity="0.22"'))
+            x += bw + 3
+        e.append(rect(120, y + 100, 420, 9, "#26313B"))
+        e.append(rim(120, y + 100, 540, y + 100, "#B9CFE0", 0.08))
+    # 벽시계와 액자
+    e.append(f'<circle cx="760" cy="230" r="46" fill="#0E141A" stroke="#3A4652" stroke-width="5"/>')
+    for k in range(12):
+        a = math.radians(k * 30)
+        e.append(f'<line x1="{760 + math.cos(a) * 36:.1f}" y1="{230 + math.sin(a) * 36:.1f}" x2="{760 + math.cos(a) * 41:.1f}" y2="{230 + math.sin(a) * 41:.1f}" stroke="{GRAY}" stroke-width="2"/>')
+    e.append(f'<line x1="760" y1="230" x2="760" y2="200" stroke="{PAPER}" stroke-width="3" opacity="0.7"/>')
+    e.append(f'<line x1="760" y1="230" x2="782" y2="244" stroke="{PAPER}" stroke-width="2" opacity="0.7"/>')
+    for x in (900, 1060):
+        e.append(rect(x, 190, 120, 90, "#1C252E"))
+        e.append(f'<rect x="{x}" y="190" width="120" height="90" fill="none" stroke="#3A4652" stroke-width="4"/>')
+        e.append(rect(x + 18, 214, 84, 8, PAPER, 'opacity="0.15"'))
+        e.append(rect(x + 18, 232, 60, 6, PAPER, 'opacity="0.1"'))
+    # 의자 등받이(책상 뒤)
+    e.append(f'<rect x="900" y="480" width="200" height="190" rx="30" fill="#0E141A"/>')
+    e.append(rim(912, 486, 1088, 486, "#B9CFE0", 0.18))
+    # 책상, 모니터, 서류, 커피, 스탠드
+    topd = [(640, 640), (1400, 640), (1440, 676), (600, 676)]
+    e.append(f'<polygon points="{" ".join(f"{a},{b}" for a, b in topd)}" fill="#28323C"/>')
+    e.append(grad_poly(topd, "#C9B39A", 0.0, 0.10, x1=0, y1=0, x2=1, y2=0))
+    e.append(rim(640, 640, 1400, 640, "#C9D6DE", 0.3))
+    e.append(rect(600, 676, 840, 14, "#141B22"))
+    e.append(rect(640, 690, 18, 150, "#11171D"))
+    e.append(rect(1382, 690, 18, 150, "#11171D"))
+    e.append(glow_ellipse(1240, 570, 200, 110, "#9FC4E0", 0.18))
+    e.append(rect(1160, 500, 170, 110, "#070B10"))
+    e.append(rect(1168, 508, 154, 94, "#9FC4E0", 'opacity="0.22"'))
+    for k in range(5):
+        e.append(rect(1180, 522 + k * 15, 60 + (k * 31) % 70, 4, PAPER, 'opacity="0.35"'))
+    e.append(rect(1236, 610, 18, 30, "#0E141A"))
+    for i in range(7):
+        e.append(rect(740 + i * 2, 628 - i * 8, 230, 8, PAPER, f'opacity="{0.5 - i * 0.05:.2f}"'))
+    e.append(rect(1000, 630, 120, 8, PAPER, 'opacity="0.35"'))
+    e.append(f'<path d="M1060,640 L1068,594 L1112,594 L1120,640 Z" fill="#3A444E"/>')
+    e.append(f'<ellipse cx="1090" cy="596" rx="22" ry="5" fill="#1A140F"/>')
+    e.append(rim(1112, 596, 1120, 638, "#C9D6DE", 0.35))
+    e += haze(300, 300, "#8FA9BA", 0.04)
+    e += dof([f'<path d="M-40,1080 L-40,840 Q120,800 300,880 L320,1080 Z" fill="#04070A"/>'], 12)
+    return e + vignette()
+
+
+def sea_hanla():
+    # 한라함 함교 카메라: 뱃머리 너머 가까워지는 구조물, 계기 오버레이
+    e = seascape(0, 0, W, H, 0.5, "dusk", seed=61, sun=(1080, TEAL, 0.65))
+    e += structure(1080, 540, 2.2)
+    e += haze(470, 140, "#A9C6D2", 0.08)
+    # 뱃머리
+    e.append(f'<path d="M520,1080 L900,716 L1020,716 L1400,1080 Z" fill="#141B22"/>')
+    e.append(f'<path d="M560,1080 L912,730 L1008,730 L1360,1080 Z" fill="#1A232C"/>')
+    e.append(grad_poly([(912, 730), (1008, 730), (1360, 1080), (560, 1080)], TEAL, 0.10, 0.0))
+    e.append(rim(900, 716, 520, 1080, TEAL, 0.35, 3))
+    e.append(rim(1020, 716, 1400, 1080, TEAL, 0.45, 3))
+    for k in range(9):
+        t = k / 8
+        for side in (-1, 1):
+            bx = 960 + side * (60 + t * 380)
+            by = 716 + t * 364
+            e.append(f'<line x1="{bx:.0f}" y1="{by:.0f}" x2="{bx:.0f}" y2="{by - 20 - t * 40:.0f}" stroke="#2A3540" stroke-width="{2 + t * 3:.1f}"/>')
+    e.append(f'<path d="M960,690 L960,600" stroke="#2A3540" stroke-width="5"/>')
+    e.append(f'<path d="M962,604 L1010,612 L962,622 Z" fill="#3A4652"/>')
+    e.append(f'<circle cx="960" cy="840" r="34" fill="#10161C" stroke="#2A3540" stroke-width="4"/>')
+    # 화면 잡음과 주사선
+    rnd = random.Random(62)
+    for y in range(0, H, 6):
+        e.append(f'<line x1="0" y1="{y}" x2="{W}" y2="{y}" stroke="#000" stroke-opacity="0.16" stroke-width="2"/>')
+    for _ in range(300):
+        e.append(rect(round(rnd.uniform(0, W)), round(rnd.uniform(0, H)), rnd.randint(2, 18), 1, PAPER, f'opacity="{rnd.uniform(0.04, 0.12):.2f}"'))
+    # 방위 눈금
+    e.append(rect(660, 40, 600, 2, PAPER, 'opacity="0.4"'))
+    for k in range(-15, 16):
+        x = 960 + k * 20
+        hh = 14 if k % 5 == 0 else 7
+        e.append(rect(x, 42, 2, hh, PAPER, 'opacity="0.45"'))
+        if k % 5 == 0:
+            e.append(f'<text x="{x}" y="78" text-anchor="middle" font-family="Consolas, monospace" font-size="16" fill="{PAPER}" opacity="0.6">{(87 + k) % 360:03d}</text>')
+    e.append(f'<path d="M952,30 L968,30 L960,40 Z" fill="{TEAL}"/>')
+    e.append(f'<text x="70" y="90" font-family="Consolas, monospace" font-size="30" fill="{PAPER}" opacity="0.8">HALLA · BRIDGE CAM 02</text>')
+    e.append(f'<circle cx="84" cy="123" r="9" fill="{RED}" opacity="0.9"/>')
+    e.append(f'<text x="102" y="132" font-family="Consolas, monospace" font-size="26" fill="{RED}" opacity="0.85">REC  1.2 km</text>')
+    e.append(f'<text x="1850" y="90" text-anchor="end" font-family="Consolas, monospace" font-size="22" fill="{PAPER}" opacity="0.6">T+47D 17:42:08</text>')
+    e.append(f'<text x="1850" y="122" text-anchor="end" font-family="Consolas, monospace" font-size="18" fill="{TEAL}" opacity="0.6">HDG 087  SPD 6.0 kn</text>')
+    for (x, y) in ((60, 60), (1860, 60), (60, 700), (1860, 700)):
+        sx = 1 if x < 960 else -1
+        sy = 1 if y < 400 else -1
+        e.append(f'<path d="M{x},{y + 40 * sy} L{x},{y} L{x + 40 * sx},{y}" fill="none" stroke="{PAPER}" stroke-opacity="0.6" stroke-width="3"/>')
+    e.append(f'<path d="M1040,400 h-30 M1120,400 h30 M1080,380 v-20 M1080,420 v20" stroke="{PAPER}" stroke-opacity="0.55" stroke-width="2"/>')
+    e.append(f'<rect x="1000" y="320" width="160" height="160" fill="none" stroke="{TEAL}" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="10 8"/>')
+    return e + vignette()
+
+
+def deck():
+    # 밤 갑판: 별, 구조물, 난간, 젖은 갑판의 반사, 갑판등
+    e = seascape(0, 0, W, H, 0.5, "night", seed=71, sun=(560, TEAL, 0.55))
+    e += structure(560, 540, 1.1)
+    e += haze(480, 120, "#7FA6BF", 0.06)
+    e += floor_persp(760, 960, color="#0A1016", line="#15202A", rows=7, cols=18, op=0.5)
+    e.append(grad_poly([(420, 760), (700, 760), (900, 1080), (200, 1080)], TEAL, 0.14, 0.0))
+    # 난간: 구조물 쪽이 청록으로 밝다
+    e.append(rect(0, 640, W, 8, "#2A3540"))
+    e.append(rect(0, 700, W, 5, "#2A3540"))
+    for x in range(0, W, 60):
+        d = abs(x + 30 - 560) / W
+        e.append(rim(x, 640, x + 60, 640, TEAL, max(0.05, 0.5 - d * 1.2), 2))
+    for x in range(40, W, 120):
+        e.append(rect(x, 640, 8, 130, "#2A3540"))
+        e.append(rim(x + 1, 648, x + 1, 768, TEAL, max(0.03, 0.3 - abs(x - 560) / W), 1.5))
+    # 구명 튜브
+    e.append(f'<circle cx="1240" cy="680" r="34" fill="none" stroke="#B8574A" stroke-width="16" opacity="0.8"/>')
+    for a in (45, 135, 225, 315):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        e.append(f'<line x1="{1240 + ca * 26:.0f}" y1="{680 + sa * 26:.0f}" x2="{1240 + ca * 42:.0f}" y2="{680 + sa * 42:.0f}" stroke="{PAPER}" stroke-width="6" opacity="0.6"/>')
+    # 갑판등
+    e.append(rect(1580, 420, 8, 350, "#151D25"))
+    e.append(rect(1560, 410, 48, 18, "#2A3540"))
+    e.append(glow_ellipse(1584, 432, 120, 70, "#F2E8D0", 0.35))
+    e.append(spot_cone(1584, 428, 40, 520, 1080, "#F2E8D0", 0.07))
+    e.append(glow_ellipse(1584, 900, 300, 80, "#F2E8D0", 0.10))
+    # 계류주와 감긴 밧줄
+    e.append(f'<rect x="1380" y="820" width="60" height="80" rx="10" fill="#10161C"/>')
+    e.append(rim(1380, 824, 1440, 824, "#F2E8D0", 0.3))
+    for k in range(4):
+        e.append(f'<ellipse cx="1520" cy="{900 - k * 8}" rx="{70 - k * 6}" ry="{20 - k}" fill="none" stroke="#3A3F44" stroke-width="7"/>')
+    rnd = random.Random(72)
+    for _ in range(14):
+        y, x = rnd.uniform(120, 600), rnd.uniform(0, W)
+        e.append(f'<path d="M{x:.0f},{y:.0f} q80,-8 180,0" stroke="{PAPER}" stroke-opacity="0.07" stroke-width="2" fill="none"/>')
+    e += dof([f'<path d="M-40,1080 L-40,820 L180,800 L260,900 L280,1080 Z" fill="#03060A"/>'], 12)
+    return e + vignette()
+
+
+def control_room():
+    # 제어실: 유리창 너머 공명실(의자와 청록 빛), 콘솔과 모니터
+    e = panel_wall(0, 0, W, 720, base="#111A23", seam="#090F15", hi="#1E2B38", every=240, seed=61, lit=(960, TEAL, 0.12))
+    e += floor_persp(720, 960, color="#0A1016", line="#16202A", rows=8, cols=12, op=0.42)
+    gx, gy, gw, gh = 560, 110, 800, 430
+    inner = [rect(gx, gy, gw, gh, "#06111B")]
+    inner += [f'<line x1="{gx}" y1="{gy + 330 + k * k * 4}" x2="{gx + gw}" y2="{gy + 330 + k * k * 4}" stroke="#123040" stroke-width="1.5"/>' for k in range(1, 7)]
+    inner.append(glow_ellipse(960, 470, 340, 80, TEAL, 0.45))
+    inner.append(spot_cone(960, gy, 90, 360, 470, "#BDF3EE", 0.12))
+    for dx in (-40, 0, 40):
+        inner.append(f'<path d="M{960 + dx * 3},{gy} C{960 + dx * 2},{gy + 120} {960 + dx},{gy + 160} {960 + dx * 0.3:.0f},{gy + 220}" stroke="#1C2C3A" stroke-width="5" fill="none"/>')
+    inner.append(f'<path d="M920,340 L1000,340 L1012,450 L908,450 Z" fill="#0D1924"/>')
+    inner.append(rim(920, 342, 908, 448, TEAL, 0.4))
+    inner.append(rim(1000, 342, 1012, 448, TEAL, 0.4))
+    inner.append(rect(896, 448, 128, 12, "#122130"))
+    inner.append(f'<ellipse cx="960" cy="330" rx="30" ry="10" fill="none" stroke="{TEAL}" stroke-width="10" opacity="0.35" filter="url(#glowS)"/>')
+    inner.append(f'<ellipse cx="960" cy="330" rx="30" ry="10" fill="none" stroke="{TEAL}" stroke-width="3" opacity="0.9"/>')
+    e += window(gx, gy, gw, gh, inner, frame="#22303C", mullions=0)
+    e.append(rect(gx, gy, gw, gh, "#9FC4E0", 'opacity="0.04"'))
+    e += glass_streak(gx, gy, gw, gh, 0.06)
+    for x in (620, 1200):
+        e.append(rect(x, 420, 110, 70, TEAL, 'opacity="0.04"'))
+    e.append(glow_ellipse(960, 640, 560, 90, TEAL, 0.12))
+    # 콘솔
+    ctop = [(120, 640), (1800, 640), (1900, 740), (20, 740)]
+    e.append(f'<polygon points="{" ".join(f"{a},{b}" for a, b in ctop)}" fill="#1A2530"/>')
+    e.append(grad_poly(ctop, TEAL, 0.10, 0.0))
+    e.append(rim(120, 640, 1800, 640, "#9FD6E6", 0.35))
+    e.append(rect(20, 740, 1880, 30, "#0F161D"))
+    rnd = random.Random(63)
+    for k in range(9):
+        bx = 200 + k * 180
+        e += status_leds(bx, 690, 6, seed=70 + k)
+        for s in range(3):
+            e.append(rect(bx + s * 22, 706, 10, 22, "#0B1118"))
+            e.append(rect(bx + s * 22, 706 + rnd.randint(0, 16), 10, 5, GRAY, 'opacity="0.6"'))
+    for i, x in enumerate((180, 420, 1360, 1600)):
+        col = TEAL if i % 2 == 0 else "#6FA8FF"
+        e.append(glow_ellipse(x + 100, 540, 200, 120, col, 0.10))
+        e.append(rect(x, 470, 200, 140, "#0A1118"))
+        e.append(rect(x + 10, 480, 180, 120, col, 'opacity="0.16"'))
+        if i % 2 == 0:
+            pts = " ".join(f"{x + 14 + j * 4},{540 + math.sin(j * 0.5 + i) * 18 * math.sin(j * 0.11):.1f}" for j in range(43))
+            e.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="2" opacity="0.8"/>')
+        else:
+            for j in range(10):
+                bh = 20 + (j * 37 + i * 11) % 70
+                e.append(rect(x + 20 + j * 17, 590 - bh, 10, bh, col, 'opacity="0.5"'))
+        e.append(rect(x + 90, 610, 20, 30, "#0F161D"))
+        e.append(rim(x, 470, x + 200, 470, "#9FD6E6", 0.15))
+    for i, x in enumerate((700, 735, 770, 1140, 1180)):
+        e.append(rect(x, 590 + (i % 2) * 6, 24, 50 - (i % 2) * 6, "#3A4652"))
+        e.append(rect(x, 600, 24, 10, "#6FA8FF", 'opacity="0.45"'))
+        e.append(rim(x + 22, 594 + (i % 2) * 6, x + 22, 638, TEAL, 0.3, 1.5))
+    e.append(f'<path d="M820,640 A34,34 0 0 1 888,640" stroke="#2A3540" stroke-width="6" fill="none"/>')
+    e.append(rect(812, 626, 16, 20, "#2A3540"))
+    e.append(rect(880, 626, 16, 20, "#2A3540"))
+    e += haze(300, 300, "#4FB8B0", 0.04)
+    e += dof([f'<path d="M1640,1080 L1680,860 Q1800,820 1980,860 L1980,1080 Z" fill="#04070A"/>'], 12)
+    return e + vignette()
+
+
+def quarters_bath():
+    # 4·5장 거울: 타일 벽, 세면대, 거울 속 해원이 반 박자 늦다(잔상이 어긋나 있음)
+    e = [rect(0, 0, W, H, "#1A2129")]
+    rnd = random.Random(84)
+    for y in range(0, 800, 80):
+        for x in range(0, W, 80):
+            e.append(rect(x + 2, y + 2, 76, 76, "#9FC4E0" if rnd.random() < 0.5 else "#000", f'opacity="{rnd.uniform(0.01, 0.04):.3f}"'))
+    for y in range(0, 800, 80):
+        e.append(f'<line x1="0" y1="{y}" x2="{W}" y2="{y}" stroke="#10161C" stroke-width="3"/>')
+        e.append(f'<line x1="0" y1="{y + 2}" x2="{W}" y2="{y + 2}" stroke="#2E3944" stroke-width="1" opacity="0.6"/>')
+    for x in range(0, W, 80):
+        e.append(f'<line x1="{x}" y1="0" x2="{x}" y2="800" stroke="#10161C" stroke-width="3"/>')
+    e.append(glow_ellipse(960, 60, 900, 520, "#CFE4F2", 0.10))
+    e += floor_persp(800, 960, color="#10161C", line="#1E2832", rows=6, cols=14, op=0.6)
+    mx, my, mw, mh = 620, 120, 680, 500
+    # 거울 위 조명
+    e.append(rect(mx + 40, my - 40, mw - 80, 14, "#2E3944"))
+    e.append(rect(mx + 60, my - 30, mw - 120, 6, PAPER, 'opacity="0.85"'))
+    e.append(glow_ellipse(960, my - 20, 420, 90, "#EAF4FA", 0.30))
+    mirror = [rect(mx, my, mw, mh, "#1E2730")]
+    for y in range(my, my + mh, 70):
+        mirror.append(f'<line x1="{mx}" y1="{y}" x2="{mx + mw}" y2="{y}" stroke="#141B22" stroke-width="2"/>')
+    mirror.append(rect(mx + 480, my + 80, 160, 420, "#151C24"))
+    mirror.append(f'<rect x="{mx + 480}" y="{my + 80}" width="160" height="420" fill="none" stroke="#2A3540" stroke-width="6"/>')
+    mirror.append(glow_ellipse(mx + mw / 2, my, 400, 200, "#CFE4F2", 0.14))
+    mirror += [f'<g opacity="0.35" transform="translate(26,0)">'] + person(mx + mw / 2, my + mh + 140, 1.1, fill=TEAL) + ['</g>']
+    mirror += person(mx + mw / 2, my + mh + 140, 1.1, fill="#0A1016")
+    mirror.append(rim(mx + mw / 2 - 48 * 1.1, my + mh + 140 - 190 * 1.1, mx + mw / 2 - 40 * 1.1, my + mh + 140 - 60 * 1.1, "#CFE4F2", 0.3))
+    mirror.append(grad_poly([(mx, my + mh - 120), (mx + mw, my + mh - 120), (mx + mw, my + mh), (mx, my + mh)], "#DDEFF7", 0.0, 0.12))
+    for _ in range(18):
+        x, y = mx + rnd.uniform(20, mw - 20), my + rnd.uniform(mh * 0.6, mh - 10)
+        mirror.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.uniform(1.5, 4):.1f}" fill="#DDEFF7" opacity="{rnd.uniform(0.1, 0.3):.2f}"/>')
+    e += window(mx, my, mw, mh, mirror, frame="#3A4652", mullions=0)
+    e.append(rim(mx - 7, my - 7, mx + mw + 7, my - 7, "#EAF4FA", 0.35))
+    e += glass_streak(mx, my, mw, mh, 0.06)
+    # 세면대
+    e.append(f'<path d="M640,690 L1280,690 L1300,740 L620,740 Z" fill="#C9CFD2" opacity="0.28"/>')
+    e.append(rim(640, 690, 1280, 690, "#EAF4FA", 0.4))
+    e.append(rect(620, 740, 680, 50, "#1A2129"))
+    e.append(f'<ellipse cx="960" cy="712" rx="150" ry="16" fill="#0E1318"/>')
+    e.append(f'<path d="M944,690 L944,654 Q944,642 960,642 L990,642 L990,652 L960,652 L956,690 Z" fill="#7A858F"/>')
+    e.append(rim(946, 652, 946, 688, "#EAF4FA", 0.5, 1.5))
+    e.append(f'<path d="M1120,690 L1124,650 L1160,650 L1164,690 Z" fill="#3A4652"/>')
+    for k, c in enumerate((TEAL, "#E8C15A")):
+        e.append(f'<line x1="{1132 + k * 14}" y1="652" x2="{1128 + k * 22}" y2="620" stroke="{c}" stroke-width="4" opacity="0.6"/>')
+    e.append(f'<rect x="760" y="676" width="50" height="16" rx="6" fill="#B8C2C8" opacity="0.4"/>')
+    # 수건
+    e.append(f'<circle cx="1500" cy="300" r="34" fill="none" stroke="#7A858F" stroke-width="5"/>')
+    e.append(f'<path d="M1466,330 L1534,330 L1546,560 L1454,560 Z" fill="#3D4A55"/>')
+    e.append(f'<path d="M1470,340 L1530,340" stroke="#2A3540" stroke-width="3"/>')
+    e.append(rim(1466, 332, 1454, 558, "#EAF4FA", 0.15))
+    e += haze(400, 300, "#CFE4F2", 0.05)
+    return e + vignette()
+
+
+def chorus_memory():
+    # 4장 깊은 접속: 수많은 빛(제각기 다른 색)이 소용돌이치며 가운데로 모여 하나의 큰 빛이 된다
+    e = [rect(0, 0, W, H, "url(#deep)")]
+    rnd = random.Random(81)
+    colors = [TEAL, PAPER, "#6FA8FF", "#E8C15A", RED, "#9AA3AD"]
+    cx, cy = 960, 430
+    e.append(glow_ellipse(cx, cy, 900, 560, "#1F6F78", 0.30))
+    far = []
+    for _ in range(300):
+        far.append(f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, H):.0f}" r="{rnd.uniform(0.8, 2):.1f}" fill="{rnd.choice(colors)}" opacity="{rnd.uniform(0.1, 0.35):.2f}"/>')
+    e += blurred(far, 1.6)
+    # 소용돌이 흐름
+    for k in range(14):
+        a0 = k * math.tau / 14 + rnd.uniform(-0.2, 0.2)
+        col = colors[k % len(colors)] if k % 3 else TEAL
+        pts = []
+        for j in range(60):
+            t = j / 59
+            d = 980 * (1 - t) ** 1.2 + 40
+            a = a0 + t * 2.6
+            pts.append(f"{cx + math.cos(a) * d:.0f},{cy + math.sin(a) * d * 0.6:.0f}")
+        p = " ".join(pts)
+        e.append(f'<polyline points="{p}" fill="none" stroke="{col}" stroke-width="10" opacity="0.07" filter="url(#glowS)"/>')
+        e.append(f'<polyline points="{p}" fill="none" stroke="{col}" stroke-width="1.6" opacity="0.28"/>')
+    for _ in range(260):
+        a = rnd.uniform(0, math.tau)
+        d = rnd.uniform(0, 1) ** 0.7 * 900
+        x, y = cx + math.cos(a) * d, cy + math.sin(a) * d * 0.6
+        near = max(0.0, 1 - d / 900)
+        col = TEAL if rnd.random() < near * 0.9 else rnd.choice(colors)
+        r = rnd.uniform(1.5, 5) * (0.6 + near)
+        op = rnd.uniform(0.3, 0.95)
+        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r * 3:.1f}" fill="{col}" opacity="{op * 0.28:.2f}" filter="url(#glowS)"/>')
+        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="{col}" opacity="{op:.2f}"/>')
+    e.append(f'<circle cx="{cx}" cy="{cy}" r="140" fill="{TEAL}" opacity="0.35" filter="url(#glow)"/>')
+    e.append(f'<circle cx="{cx}" cy="{cy}" r="70" fill="{TEAL}" opacity="0.6" filter="url(#glow)"/>')
+    e.append(f'<circle cx="{cx}" cy="{cy}" r="32" fill="{PAPER}" opacity="0.92"/>')
+    for r, op in ((120, 0.5), (170, 0.3), (230, 0.15), (300, 0.08)):
+        e.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{r}" ry="{r * 0.92:.0f}" fill="none" stroke="{TEAL}" stroke-opacity="{op}" stroke-width="2.5"/>')
+    near_b = [f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, H):.0f}" r="{rnd.uniform(30, 80):.0f}" fill="{rnd.choice(colors)}" opacity="{rnd.uniform(0.05, 0.12):.2f}"/>' for _ in range(10)]
+    e += blurred(near_b, 16)
+    return e + vignette()
+
+
+def memory_edge():
+    # 기억의 가장자리: 빛이 드문 곳. 에코의 빛이 해원의 윤곽을 닮아 있다
+    e = [rect(0, 0, W, H, "#03070D")]
+    rnd = random.Random(91)
+    e.append(glow_ellipse(960, 560, 1100, 420, "#0F3440", 0.35))
+    far = [f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, 760):.0f}" r="{rnd.uniform(0.8, 2.2):.1f}" fill="{TEAL}" opacity="{rnd.uniform(0.08, 0.35):.2f}"/>' for _ in range(120)]
+    e += blurred(far, 1.4)
+    # 지평선 멀리 희미한 빛 무리
+    for _ in range(40):
+        x = rnd.gauss(960, 500)
+        e.append(f'<circle cx="{x:.0f}" cy="{760 + rnd.uniform(-6, 4):.0f}" r="{rnd.uniform(1, 2.5):.1f}" fill="{PAPER}" opacity="{rnd.uniform(0.15, 0.5):.2f}"/>')
+    # 흩어지는 빛의 바닥
+    for i in range(1, 9):
+        t = (i / 9) ** 1.9
+        yy = 770 + 310 * t
+        e.append(f'<line x1="0" y1="{yy:.0f}" x2="{W}" y2="{yy:.0f}" stroke="{TEAL}" stroke-opacity="{0.03 + 0.06 * t:.2f}" stroke-width="1.2" stroke-dasharray="{4 + t * 30:.0f} {14 + t * 40:.0f}"/>')
+    for j in range(-12, 13):
+        e.append(f'<line x1="{960 + j * 40}" y1="770" x2="{960 + j * 260}" y2="1080" stroke="{TEAL}" stroke-opacity="0.04" stroke-width="1.2"/>')
+    e += haze(680, 180, "#2E7F86", 0.06)
+    e.append(glow_ellipse(960, 780, 420, 70, TEAL, 0.30))
+    outline = [o for o in person(960, 780, 1.6, fill="none") if not o.startswith('<g') and not o.startswith('</g')]
+    e.append('<g fill="none" stroke="#3FD1C4" stroke-width="10" opacity="0.18" filter="url(#glow)">' + "".join(outline) + '</g>')
+    e.append('<g fill="none" stroke="#3FD1C4" stroke-width="4" opacity="0.5" filter="url(#glowS)">' + "".join(outline) + '</g>')
+    e.append('<g fill="none" stroke="#3FD1C4" stroke-width="2" opacity="0.85">' + "".join(outline) + '</g>')
+    # 바닥에 비친 윤곽 (흐릿하게)
+    e.append('<g fill="none" stroke="#3FD1C4" stroke-width="3" opacity="0.12" filter="url(#glowS)" transform="translate(0,1560) scale(1,-1)">' + "".join(outline) + '</g>')
+    for _ in range(60):
+        x, y = 960 + rnd.gauss(0, 50), 780 - rnd.uniform(40, 400)
+        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.uniform(1.5, 3.5):.1f}" fill="{PAPER}" opacity="{rnd.uniform(0.2, 0.7):.2f}"/>')
+    for _ in range(30):
+        x, y = 960 + rnd.gauss(0, 140), 780 - rnd.uniform(0, 420)
+        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.uniform(1, 2.5):.1f}" fill="{TEAL}" opacity="{rnd.uniform(0.15, 0.5):.2f}"/>')
+    return e + vignette()
+
+
+def nursing_home():
+    # 바닷가 요양원: 창가에 앉은 아버지(뒷모습), 옆의 빈 의자, 수평선의 등대(호박색)
+    e = panel_wall(0, 0, W, 780, base="#211C17", seam="#14110D", hi="#2E2720", every=360, seed=101, lit=(960, AMBER, 0.05))
+    e += floor_persp(780, 960, color="#15110D", line="#241D16", rows=8, cols=20, op=0.45)
+    wx, wy, ww, wh = 300, 110, 1320, 560
+    hy = wy + wh * 0.58
+    lx = 1420
+    inner = seascape(wx, wy, ww, wh, 0.58, "dusk", seed=101, sun=(lx, AMBER, 0.35))
+    inner += structure(600, hy, 0.45, bright=0.6)
+    inner.append(f'<path d="M{lx - 30},{hy + 2} L{lx + 60},{hy + 2} L{lx + 40},{hy - 14} L{lx - 10},{hy - 16} Z" fill="#07090B"/>')
+    inner.append(f'<path d="M{lx - 8},{hy - 14} L{lx - 5},{hy - 74} L{lx + 5},{hy - 74} L{lx + 8},{hy - 14} Z" fill="#0A0D10"/>')
+    inner.append(rect(lx - 9, hy - 82, 18, 10, "#0A0D10"))
+    inner.append(grad_poly([(lx, hy - 78), (lx - 620, hy - 150), (lx - 620, hy - 10)], AMBER, 0.16, 0.0, x1=1, y1=0, x2=0, y2=0))
+    inner.append(glow_ellipse(lx, hy - 78, 60, 60, AMBER, 0.6))
+    inner.append(f'<circle cx="{lx}" cy="{hy - 78}" r="5" fill="#FFE2B0"/>')
+    e += window(wx, wy, ww, wh, inner, frame="#3A332B", mullions=2)
+    e += glass_streak(wx, wy, ww, wh, 0.05)
+    e.append(rect(wx - 20, wy + wh, ww + 40, 18, "#2E2720"))
+    e.append(rim(wx - 20, wy + wh, wx + ww + 20, wy + wh, AMBER, 0.25))
+    # 커튼
+    for cx0, cw in ((180, 150), (1590, 160)):
+        e.append(rect(cx0, 70, cw, 720, "#3A2F26"))
+        for k in range(6):
+            e.append(rect(cx0 + 6 + k * cw / 6, 70, 4, 720, "#241C16", 'opacity="0.8"'))
+        e.append(grad_poly([(cx0, 70), (cx0 + cw, 70), (cx0 + cw, 790), (cx0, 790)], AMBER, 0.0, 0.08))
+    e.append(rect(150, 58, 1620, 12, "#1A1510"))
+    # 창턱 화분
+    e.append(f'<path d="M420,{wy + wh} L430,{wy + wh - 40} L480,{wy + wh - 40} L490,{wy + wh} Z" fill="#4A3A2C"/>')
+    for a, l in ((-60, 60), (-90, 80), (-120, 64), (-75, 90), (-105, 70)):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        e.append(f'<ellipse cx="{455 + ca * l * 0.5:.0f}" cy="{wy + wh - 40 + sa * l * 0.5:.0f}" rx="{l * 0.5:.0f}" ry="9" fill="#1E2A1E" transform="rotate({a} {455 + ca * l * 0.5:.0f} {wy + wh - 40 + sa * l * 0.5:.0f})"/>')
+    # 창빛이 방바닥에
+    e.append(grad_poly([(wx, 790), (wx + ww, 790), (wx + ww + 200, 1080), (wx - 200, 1080)], AMBER, 0.10, 0.0))
+    e.append(glow_ellipse(960, 800, 640, 80, AMBER, 0.20))
+    e += haze(360, 300, "#D2A27C", 0.05)
+    # 아버지와 빈 의자, 그 사이 작은 탁자
+    e += seated(820, 850, 1.2, fill="#0B0A09")
+    e.append(rim(820 - 53, 850 - 168, 820 - 60, 850 - 50, AMBER, 0.35))
+    e.append(rim(820 + 53, 850 - 168, 820 + 60, 850 - 50, AMBER, 0.35))
+    e.append(f'<path d="M790,{850 - 205} A26,26 0 0 1 846,{850 - 205}" stroke="{AMBER}" stroke-opacity="0.35" stroke-width="2" fill="none"/>')
+    e.append(f'<rect x="930" y="760" width="70" height="8" fill="#2A241E"/>')
+    e.append(rect(962, 768, 6, 90, "#2A241E"))
+    e.append(f'<path d="M948,760 L950,740 L972,740 L974,760 Z" fill="#5A4C3E"/>')
+    e.append(rim(972, 742, 974, 758, AMBER, 0.5, 1.5))
+    for k in range(3):
+        e.append(f'<path d="M{956 + k * 6},734 q-6,-12 0,-24" stroke="{PAPER}" stroke-opacity="0.12" stroke-width="2" fill="none"/>')
+    e.append(rect(1040, 810, 130, 14, "#2A241E"))
+    e.append(rim(1040, 810, 1170, 810, AMBER, 0.35))
+    for k in range(3):
+        e.append(rect(1054 + k * 40, 712, 10, 98, "#2A241E"))
+    e.append(rect(1048, 700, 120, 14, "#2A241E"))
+    e.append(rim(1048, 700, 1168, 700, AMBER, 0.4))
+    e.append(rect(1044, 824, 8, 34, "#2A241E"))
+    e.append(rect(1158, 824, 8, 34, "#2A241E"))
+    e += dof([f'<path d="M-40,1080 L-40,880 Q140,850 320,900 L340,1080 Z" fill="#070504"/>'], 12)
+    return e + vignette()
+
+
+def sea_dusk():
+    # 18시의 바다: 수평선에 줄지은 함대, 빛이 약해진 구조물
+    e = seascape(0, 0, W, H, 0.55, "dusk", seed=111, sun=(1180, TEAL, 0.22))
+    e += structure(1180, 594, 1.4, bright=0.55)
+    rnd = random.Random(112)
+    low = []
+    for _ in range(10):
+        cx, cy = rnd.uniform(-100, W + 100), rnd.uniform(380, 560)
+        rx = rnd.uniform(200, 520)
+        low.append(f'<ellipse cx="{cx:.0f}" cy="{cy:.0f}" rx="{rx:.0f}" ry="{rx * 0.06:.0f}" fill="#0A1220" opacity="{rnd.uniform(0.4, 0.75):.2f}"/>')
+    e += blurred(low, 10)
+    e += haze(540, 100, "#C9A27E", 0.08)
+    for i in range(11):
+        x = 120 + i * 150 + rnd.uniform(-30, 30)
+        if 980 < x < 1380:
+            continue
+        e += ship(x, 594, rnd.uniform(0.7, 1.1))
+    # 하늘의 헬기 두 대
+    for x, y in ((420, 220), (1560, 300)):
+        e.append(f'<ellipse cx="{x}" cy="{y}" rx="22" ry="8" fill="#05080B"/>')
+        e.append(f'<line x1="{x + 16}" y1="{y}" x2="{x + 48}" y2="{y - 4}" stroke="#05080B" stroke-width="3"/>')
+        e.append(f'<line x1="{x - 30}" y1="{y - 12}" x2="{x + 30}" y2="{y - 12}" stroke="#05080B" stroke-width="2"/>')
+        e.append(f'<circle cx="{x}" cy="{y + 8}" r="6" fill="{RED}" opacity="0.4" filter="url(#glowS)"/>')
+        e.append(f'<circle cx="{x}" cy="{y + 8}" r="2" fill="{RED}"/>')
+    e.append(rect(0, 0, W, H, "#2A0F14", 'opacity="0.10"'))
+    return e + vignette()
+
+
+def chorus_harmony():
+    # 엔딩 E: 꺼져 가던 빛들이 각자 다른 색으로 켜진다. 가운데에 [어울림]의 두 테두리(닫힌 원과 열린 원)가 맞물린다
+    e = [rect(0, 0, W, H, "url(#deep)")]
+    rnd = random.Random(121)
+    tones = [PAPER, "#9AA3AD", "#6FA8FF", "#E8C15A", RED, TEAL]
+    cx, cy = 960, 420
+    blue = "#6FA8FF"
+    e.append(glow_ellipse(cx, cy, 1000, 600, "#2A4F7A", 0.30))
+    far = [f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, H):.0f}" r="{rnd.uniform(0.8, 2):.1f}" fill="{rnd.choice(tones)}" opacity="{rnd.uniform(0.1, 0.35):.2f}"/>' for _ in range(300)]
+    e += blurred(far, 1.6)
+    # 빛의 띠: 각 색이 가운데를 감싸며 흐른다
+    for k, col in enumerate(tones * 2):
+        a0 = k * math.tau / 12
+        pts = []
+        for j in range(80):
+            t = j / 79
+            a = a0 + t * math.pi * 1.2
+            d = 300 + 460 * t + 40 * math.sin(t * 9 + k)
+            pts.append(f"{cx + math.cos(a) * d:.0f},{cy + math.sin(a) * d * 0.62:.0f}")
+        p = " ".join(pts)
+        e.append(f'<polyline points="{p}" fill="none" stroke="{col}" stroke-width="14" opacity="0.06" filter="url(#glowS)"/>')
+        e.append(f'<polyline points="{p}" fill="none" stroke="{col}" stroke-width="1.8" opacity="0.32"/>')
+    for i in range(300):
+        a = rnd.uniform(0, math.tau)
+        d = 260 + rnd.uniform(0, 1) ** 0.8 * 760
+        x, y = cx + math.cos(a) * d, cy + math.sin(a) * d * 0.62
+        col = tones[i % len(tones)]
+        r = rnd.uniform(1.8, 5)
+        op = rnd.uniform(0.45, 1.0)
+        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r * 3:.1f}" fill="{col}" opacity="{op * 0.3:.2f}" filter="url(#glowS)"/>')
+        e.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="{col}" opacity="{op:.2f}"/>')
+    e.append(glow_ellipse(cx, cy, 420, 320, blue, 0.22))
+    rings = (f'<circle cx="{cx - 70}" cy="{cy}" r="150" fill="none" stroke="{blue}" stroke-width="7"/>'
+             f'<path d="M{cx + 70 + 150 * math.cos(math.radians(-60)):.1f},{cy + 150 * math.sin(math.radians(-60)):.1f} '
+             f'A150,150 0 1 1 {cx + 70 + 150 * math.cos(math.radians(240)):.1f},{cy + 150 * math.sin(math.radians(240)):.1f}" '
+             f'fill="none" stroke="{blue}" stroke-width="7" stroke-linecap="round"/>')
+    e.append(f'<g filter="url(#glow)" opacity="0.9">{rings}</g>')
+    e.append(rings)
+    e.append(rings.replace('stroke-width="7"', 'stroke-width="2"').replace(blue, "#DCEBFF"))
+    e.append(f'<circle cx="{cx}" cy="{cy}" r="30" fill="{PAPER}" opacity="0.5" filter="url(#glow)"/>')
+    e.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="{PAPER}"/>')
+    near_b = [f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, H):.0f}" r="{rnd.uniform(30, 80):.0f}" fill="{rnd.choice(tones)}" opacity="{rnd.uniform(0.05, 0.12):.2f}"/>' for _ in range(12)]
+    e += blurred(near_b, 16)
+    return e + vignette()
+
+
+def title_screen():
+    # 시작 화면: 깊은 남색 위로 동심원 파동(수심 기록), 가운데에 문양. 왼쪽 절반은 글과 메뉴 자리라 비워 둔다
+    cx, cy = 1320, 560
+    gid = _uid("t")
+    e = [f'<linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1A2B"/><stop offset="1" stop-color="#040A11"/></linearGradient>',
+         f'<rect x="0" y="0" width="{W}" height="{H}" fill="url(#{gid})"/>']
+    e.append(glow_ellipse(cx, cy, 760, 620, "#12484F", 0.35))
+    e.append(glow_ellipse(cx, cy, 260, 260, TEAL, 0.10))
+    for r, op in ((120, 0.6), (200, 0.5), (300, 0.42), (440, 0.34), (560, 0.28), (720, 0.22), (900, 0.14)):
+        e.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{TEAL}" stroke-opacity="{op * 0.5:.2f}" stroke-width="6" filter="url(#glowS)"/>')
+        e.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{TEAL}" stroke-opacity="{op}" stroke-width="1.6"/>')
+    # 문양: 끊긴 고리 + 호박색 갈고리
+    gold = "#E8C15A"
+    e.append(f'<circle cx="{cx}" cy="{cy}" r="64" fill="none" stroke="{gold}" stroke-opacity="0.18" stroke-width="2"/>')
+    arcs = []
+    for a0, a1 in ((-160, -70), (-50, 20), (40, 130), (150, 190)):
+        p0 = (cx + 88 * math.cos(math.radians(a0)), cy + 88 * math.sin(math.radians(a0)))
+        p1 = (cx + 88 * math.cos(math.radians(a1)), cy + 88 * math.sin(math.radians(a1)))
+        arcs.append(f'<path d="M{p0[0]:.1f},{p0[1]:.1f} A88,88 0 0 1 {p1[0]:.1f},{p1[1]:.1f}" fill="none" stroke="{TEAL}" stroke-width="8" stroke-linecap="round"/>')
+    e.append(f'<g filter="url(#glow)" opacity="0.8">' + "".join(arcs) + '</g>')
+    e += arcs
+    hook = (f'<path d="M{cx},{cy - 70} L{cx},{cy + 2}" stroke="{gold}" stroke-width="11" stroke-linecap="round" fill="none"/>'
+            f'<path d="M{cx - 30},{cy - 4} Q{cx - 30},{cy + 26} {cx},{cy + 26} Q{cx + 30},{cy + 26} {cx + 30},{cy - 4}" stroke="{gold}" stroke-width="11" stroke-linecap="round" fill="none"/>'
+            f'<circle cx="{cx}" cy="{cy + 2}" r="9" fill="{gold}"/>')
+    e.append(f'<g filter="url(#glow)" opacity="0.7">{hook}</g>')
+    e.append(hook)
+    rnd = random.Random(7)
+    for _ in range(70):
+        a, d = rnd.uniform(0, math.tau), rnd.uniform(140, 900)
+        e.append(f'<circle cx="{cx + math.cos(a) * d:.0f}" cy="{cy + math.sin(a) * d:.0f}" r="{rnd.uniform(0.8, 2):.1f}" fill="{TEAL}" opacity="{rnd.uniform(0.1, 0.4):.2f}"/>')
+    return e + vignette()
+
+
 SCENES = {
+    "title": title_screen,
     "lab": lab,
     "helicopter": helicopter,
     "helipad": helipad,
@@ -925,6 +1486,7 @@ SCENES = {
 
 # 후처리 설정 (finish.py). floor: 바닥 반사가 시작하는 y, rays: 빛살 중심, motes: 먼지가 뜨는 영역
 FINISH = {
+    "title": dict(rays=(1320, 560), rays_strength=0.12, bloom_strength=0.8),
     "resonance_room": dict(floor=700, rays=(960, 545), motes_region=(480, 80, 1440, 820), reflect_strength=0.16),
     "resonance_room_live": dict(floor=700, rays=(960, 545), motes_region=(480, 80, 1440, 820), reflect_strength=0.16),
     "ward_7": dict(floor=760, rays=(1150, 300), motes_region=(560, 100, 1460, 760), rays_strength=0.28),
@@ -932,14 +1494,21 @@ FINISH = {
     "quarters_night": dict(floor=780, rays=(1500, 290), motes_region=(900, 140, 1760, 900), rays_strength=0.3),
     "corridor": dict(rays=(1180, 470), rays_strength=0.25, motes_region=(200, 100, 1500, 800)),
     "briefing_room": dict(floor=720, rays=(960, 340), rays_strength=0.22, motes_region=(400, 80, 1520, 720)),
-    "deck": dict(rays=(560, 430), rays_strength=0.4, motes_region=(200, 150, 1000, 700)),
-    "helipad": dict(rays=(1240, 450), rays_strength=0.35),
+    "deck": dict(floor=760, rays=(560, 430), rays_strength=0.4, motes_region=(200, 150, 1000, 700), reflect_strength=0.12),
+    "helipad": dict(floor=702, rays=(1240, 450), rays_strength=0.35, reflect_strength=0.14),
     "sea_hanla": dict(rays=(1080, 300), rays_strength=0.35),
     "sea_dusk": dict(rays=(1180, 480), rays_strength=0.25),
-    "control_room": dict(floor=760, reflect_strength=0.14),
+    "control_room": dict(floor=720, reflect_strength=0.14, rays=(960, 330), rays_strength=0.2),
     "lab": dict(floor=760, reflect_strength=0.14),
-    "cafeteria": dict(floor=760, reflect_strength=0.12),
-    "dohyun_office": dict(floor=760, reflect_strength=0.12),
+    "cafeteria": dict(floor=740, reflect_strength=0.12, motes_region=(80, 120, 1140, 740)),
+    "dohyun_office": dict(floor=760, reflect_strength=0.12, rays=(1500, 340), rays_strength=0.18, motes_region=(1000, 150, 1760, 760)),
+    "helicopter": dict(rays=(620, 370), rays_strength=0.2),
+    "nursing_home": dict(floor=790, rays=(1420, 380), rays_strength=0.3, motes_region=(300, 110, 1620, 780), reflect_strength=0.12),
+    "quarters_bath": dict(floor=800, rays=(960, 100), rays_strength=0.15, reflect_strength=0.12),
+    "dream": dict(rays=(960, 0), rays_strength=0.3, motes_region=(0, 0, 1920, 900)),
+    "chorus_memory": dict(rays=(960, 430), rays_strength=0.35),
+    "chorus_harmony": dict(rays=(960, 420), rays_strength=0.3),
+    "memory_edge": dict(floor=780, rays=(960, 600), rays_strength=0.2, reflect_strength=0.10),
 }
 
 

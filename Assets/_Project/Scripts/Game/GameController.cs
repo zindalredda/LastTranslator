@@ -253,7 +253,7 @@ namespace LastTranslator.Game
         void OnEnded()
         {
             // 엔딩 뒤 자동 저장: 슬롯 이름이 엔딩에 따라 남는다 (A·C·D 윤해원, B 여기, E 윤해원 · 곁)
-            SaveSystem.Save(runner, SaveSystem.AutoSlot);
+            SaveSystem.Save(runner, SaveSystem.AutoSlot, ended: true);
             dialogue.Show("", "— 끝 —");
             _ended = true;
         }

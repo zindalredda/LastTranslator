@@ -33,14 +33,19 @@ namespace LastTranslator.Save
             public bool egoDanger;
             /// <summary>엔딩 뒤 슬롯 이름 (Ink save_name). A·C·D "윤해원", B "여기", E "윤해원 · 곁".</summary>
             public string owner;
+            /// <summary>엔딩을 본 뒤의 자동 저장인지. 이어하기 대상에서 빠진다.</summary>
+            public bool ended;
             public string inkState;
+
+            /// <summary>엔딩 뒤 세이브. 예전 파일은 ended가 없으니 엔딩에서만 붙는 owner로 판단한다.</summary>
+            public bool IsEnded => ended || !string.IsNullOrEmpty(owner);
 
             public string OwnerName => !string.IsNullOrEmpty(owner) ? owner : egoDanger ? "여기" : "해원";
         }
 
         static string PathOf(int slot) => Path.Combine(Application.persistentDataPath, $"save_{slot}.json");
 
-        public static bool Save(StoryRunner runner, int slot)
+        public static bool Save(StoryRunner runner, int slot, bool ended = false)
         {
             if (string.IsNullOrEmpty(runner.Checkpoint)) return false;
             var now = DateTime.Now;
@@ -54,6 +59,7 @@ namespace LastTranslator.Save
                 line = runner.LastLine,
                 egoDanger = runner.Variables.State.EgoBand == EgoBand.Danger,
                 owner = runner.Story.variablesState["save_name"] as string ?? "",
+                ended = ended,
                 inkState = runner.Checkpoint,
             };
             try
@@ -135,6 +141,18 @@ namespace LastTranslator.Save
                 }
             }
             return best;
+        }
+
+        /// <summary>
+        /// 이어하기 슬롯. 가장 최근 세이브가 엔딩 뒤 세이브면 이야기가 끝난 것이므로 -1.
+        /// 새로 시작해서 저장되면 다시 켜진다.
+        /// </summary>
+        public static int ContinueSlot()
+        {
+            int slot = LatestSlot();
+            if (slot < 0) return -1;
+            var f = Read(slot);
+            return f != null && !f.IsEnded ? slot : -1;
         }
     }
 }

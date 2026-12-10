@@ -172,7 +172,7 @@ namespace LastTranslator.Game
             titlePanel.SetActive(true);
             if (AudioDirector.Instance != null) AudioDirector.Instance.OnTitleScreen();
             int latest = SaveSystem.LatestSlot();
-            titleContinue.interactable = latest >= 0;
+            titleContinue.interactable = SaveSystem.ContinueSlot() >= 0; // 엔딩을 본 뒤에는 막힘
             titleLoad.interactable = latest >= 0;
             if (titleNote != null)
             {
@@ -260,7 +260,7 @@ namespace LastTranslator.Game
 
         void ContinueLatest()
         {
-            int slot = SaveSystem.LatestSlot();
+            int slot = SaveSystem.ContinueSlot();
             if (slot < 0) return;
             HideAll();
             if (!game.LoadGame(slot))
