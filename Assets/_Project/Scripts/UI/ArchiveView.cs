@@ -23,7 +23,7 @@ namespace LastTranslator.UI
         [SerializeField] Button backButton;
 
         static readonly Color Selected = new Color(0.247f, 0.82f, 0.769f);   // #3FD1C4
-        static readonly Color Normal = new Color(0.949f, 0.937f, 0.91f);     // #F2EFE8
+        static readonly Color Normal = new Color(0.929f, 0.902f, 0.839f);   // #EDE6D6
 
         readonly List<Button> _tabs = new List<Button>();
         int _current;

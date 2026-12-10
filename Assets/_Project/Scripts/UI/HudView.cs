@@ -21,7 +21,7 @@ namespace LastTranslator.UI
         static readonly Color Up = new Color(0.910f, 0.757f, 0.353f);   // 금색 #E8C15A
         static readonly Color Down = new Color(0.878f, 0.337f, 0.294f); // 붉은색 #E0564B
         static readonly Color Teal = new Color(0.247f, 0.820f, 0.769f); // #3FD1C4
-        static readonly Color Paper = new Color(0.949f, 0.937f, 0.910f);
+        static readonly Color Paper = new Color(0.929f, 0.902f, 0.839f); // 종이 #EDE6D6 (오르면 금색으로 번쩍인다)
 
         static float _quietUntil;
 
@@ -93,8 +93,9 @@ namespace LastTranslator.UI
             string trustColor = Hex(Color.Lerp(Paper, _trustUp ? Up : Down, trust));
             string resSize = res > 0f ? $"<size={100 + 18 * res:0}%>" : "";
             string trustSize = trust > 0f ? $"<size={100 + 18 * trust:0}%>" : "";
-            string text = $"공명도  {resSize}<color=#{resColor}>{s.Resonance}</color>{(res > 0f ? "</size>" : "")}\n" +
-                          $"<color=#{trustColor}>신뢰  {trustSize}{s.Trust}{(trust > 0f ? "</size>" : "")}</color>";
+            // 이름 · 눈금 · 두 자리 숫자 (그래픽 컨셉의 HUD 게이지)
+            string text = $"<color=#{MistHex}><size=70%>공명도</size></color>  {Pips(s.Resonance, resColor)}  {resSize}<color=#{resColor}>{s.Resonance:00}</color>{(res > 0f ? "</size>" : "")}\n" +
+                          $"<color=#{MistHex}><size=70%>신뢰</size></color>  {Pips(s.Trust, trustColor)}  {trustSize}<color=#{trustColor}>{s.Trust:00}</color>{(trust > 0f ? "</size>" : "")}";
             if (showDebug && Debug.isDebugBuild)
                 text += $"\n<size=70%><color=#8A949E>닻 {s.Anchor} · 자아 {s.Ego} ({s.EgoBand})</color></size>";
             gaugeText.text = text;
@@ -102,5 +103,17 @@ namespace LastTranslator.UI
         }
 
         static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
+
+        const int PipCount = 15;
+        const string MistHex = "8A949E";
+        const string LineHex = "24405C";
+
+        /// <summary>0~15 눈금. 채운 칸은 게이지 색, 빈 칸은 괘선 색. 15를 넘으면 눈금은 꽉 찬 채 숫자만 오른다.</summary>
+        static string Pips(int value, string color)
+        {
+            int on = Mathf.Clamp(value, 0, PipCount);
+            return $"<size=50%><cspace=-0.12em><color=#{color}>{new string('■', on)}</color>" +
+                   $"<color=#{LineHex}>{new string('■', PipCount - on)}</color></cspace></size>";
+        }
     }
 }

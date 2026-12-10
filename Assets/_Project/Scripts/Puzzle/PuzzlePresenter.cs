@@ -134,6 +134,8 @@ namespace LastTranslator.Puzzle
                                     (string.IsNullOrEmpty(o.feedback) ? "" : "\n<size=85%><color=#C9CED4>" + o.feedback + "</color></size>");
                                 AudioDirector.Play("puzzle_wrong");
                                 b.interactable = false;
+                                var struck = b.GetComponentInChildren<TMP_Text>();
+                                if (struck != null) struck.text = "<s>" + struck.text + "</s>"; // 틀린 답은 그어 둔다
                                 return;
                             }
                             // "partial"은 흐름과 결을 버린 번역이라 핵과 자리만 기록한다

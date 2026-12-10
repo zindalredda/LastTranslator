@@ -8,7 +8,7 @@ namespace LastTranslator.Glyphs
     {
         public static readonly Color DeepNavy = Hex("#0B1A2B");     // 심해 남색
         public static readonly Color BaseGray = Hex("#8A949E");     // 기지 회색
-        public static readonly Color Paper = Hex("#F2EFE8");        // 종이 흰색
+        public static readonly Color Paper = Hex("#EDE6D6");        // 종이색
         public static readonly Color ResonanceTeal = Hex("#3FD1C4"); // 공명 청록
         public static readonly Color LighthouseAmber = Hex("#FFB547"); // 등대 호박색
 

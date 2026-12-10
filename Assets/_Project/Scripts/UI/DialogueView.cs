@@ -6,7 +6,7 @@ using UnityEngine;
 namespace LastTranslator.UI
 {
     /// <summary>
-    /// 대사 창. 화자가 없으면 지문으로 보고 이름표를 숨기고 흐린 색으로 쓴다.
+    /// 대사 창. 화자가 없으면 지문으로 보고 이름표를 숨기고 흐린 색 명조로 쓴다.
     /// 글자는 한 자씩 나오며(타자기), 진행 입력이 들어오면 바로 다 보여 준다.
     /// </summary>
     public sealed class DialogueView : MonoBehaviour
@@ -16,8 +16,11 @@ namespace LastTranslator.UI
         [SerializeField] TMP_Text bodyText;
         [SerializeField] GameObject continueIndicator;
         [SerializeField] float charsPerSecond = 45f;
-        [SerializeField] Color lineColor = new Color(0.949f, 0.937f, 0.910f);      // 종이 흰색 #F2EFE8
+        [SerializeField] Color lineColor = new Color(0.929f, 0.902f, 0.839f);      // 종이색 #EDE6D6
         [SerializeField] Color narrationColor = new Color(0.541f, 0.580f, 0.620f); // 기지 회색 #8A949E
+        [SerializeField] TMP_FontAsset narrationFont; // 지문은 해원의 기록처럼 명조로 (없으면 대사와 같은 글꼴에 기울임)
+
+        TMP_FontAsset _lineFont;
 
         Coroutine _typing;
         public bool IsTyping => _typing != null;
@@ -33,7 +36,10 @@ namespace LastTranslator.UI
             FitSpeakerPanel(narration);
             bodyText.text = text;
             bodyText.color = narration ? narrationColor : lineColor;
-            bodyText.fontStyle = narration ? FontStyles.Italic : FontStyles.Normal;
+            if (_lineFont == null) _lineFont = bodyText.font;
+            bool serif = narration && narrationFont != null;
+            bodyText.font = serif ? narrationFont : _lineFont;
+            bodyText.fontStyle = narration && !serif ? FontStyles.Italic : FontStyles.Normal;
 
             if (_typing != null) StopCoroutine(_typing);
             _typing = null;

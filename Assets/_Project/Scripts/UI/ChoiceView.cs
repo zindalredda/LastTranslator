@@ -38,8 +38,10 @@ namespace LastTranslator.UI
                 int index = i;
                 var button = Instantiate(template, container);
                 button.gameObject.SetActive(true);
-                var label = button.GetComponentInChildren<TMP_Text>();
+                var label = button.transform.Find("Label")?.GetComponent<TMP_Text>() ?? button.GetComponentInChildren<TMP_Text>();
                 label.text = texts[i];
+                var number = button.transform.Find("Index")?.GetComponent<TMP_Text>();
+                if (number != null) number.text = (i + 1).ToString("00");
                 FitHeight(button, label);
                 button.onClick.AddListener(() =>
                 {

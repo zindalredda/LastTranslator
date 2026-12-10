@@ -34,6 +34,9 @@ namespace LastTranslator.EditorTools
         // Noto Sans KR (SIL OFL 1.1, 같은 폴더의 OFL.txt). 게임에 넣어 배포할 수 있다
         const string FontFile = FontDir + "/NotoSansKR-Regular.otf";
         const string FontAssetPath = FontDir + "/UI Font SDF.asset";
+        // Noto Serif KR (SIL OFL 1.1, 같은 폴더의 NotoSerifKR - OFL.txt). 제목·지문·화면 제목용 명조
+        const string SerifFile = FontDir + "/NotoSerifKR-Regular.otf";
+        const string SerifAssetPath = FontDir + "/Serif Font SDF.asset";
         const string InkJsonPath = "Assets/_Project/Ink/main.json";
         const string PuzzleFolder = "Assets/_Project/ScriptableObjects/Puzzles";
         const string GlyphArt = "Assets/_Project/Art/Glyphs";
@@ -43,13 +46,19 @@ namespace LastTranslator.EditorTools
         const string SoundLibraryPath = "Assets/_Project/ScriptableObjects/SoundLibrary.asset";
         const string AudioRoot = "Assets/_Project/Audio";
 
-        static readonly Color Navy = Hex("#0B1A2B");
-        static readonly Color Gray = Hex("#8A949E");
-        static readonly Color Paper = Hex("#F2EFE8");
-        static readonly Color Teal = Hex("#3FD1C4");
-        static readonly Color Gold = Hex("#E8C15A");
+        // 그래픽 컨셉 "수심 기록" (Figma: 마지막 번역가 — UI 컨셉)
+        // 사람의 말은 종이색 글자와 가는 괘선, 공명어는 공명색 빛
+        static readonly Color Deep = Hex("#061019");   // 심해: 대사 창, 가장 깊은 바탕
+        static readonly Color Navy = Hex("#0B1A2B");   // 바다: 화면 바탕
+        static readonly Color PanelC = Hex("#12253A"); // 패널: 창·버튼
+        static readonly Color Line = Hex("#24405C");   // 선: 괘선·테두리
+        static readonly Color Gray = Hex("#8A949E");   // 안개: 보조 글
+        static readonly Color Paper = Hex("#EDE6D6");  // 종이: 사람의 글
+        static readonly Color Teal = Hex("#3FD1C4");   // 공명: 접속·강조
+        static readonly Color Gold = Hex("#E8C15A");   // 열림
 
         static TMP_FontAsset _font;
+        static TMP_FontAsset _serif; // 없으면 _font
 
         [MenuItem("Last Translator/Build Game Scene")]
         public static void Build()
@@ -61,8 +70,16 @@ namespace LastTranslator.EditorTools
             // 그 전에 불러 둔 퍼즐·문양 묶음·소리 묶음·배경 참조가 빈 값으로 저장되는 일이 있었다.
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            _font = EnsureFontAsset();
+            _font = EnsureFontAsset(FontFile, FontAssetPath, "UI Font SDF");
             if (_font == null) return;
+            _serif = EnsureFontAsset(SerifFile, SerifAssetPath, "Serif Font SDF") ?? _font;
+            // 명조에 없는 기호(■, ▼ 등)는 고딕에서 빌려 온다
+            if (_serif != _font && (_serif.fallbackFontAssetTable == null || !_serif.fallbackFontAssetTable.Contains(_font)))
+            {
+                _serif.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { _font };
+                EditorUtility.SetDirty(_serif);
+                AssetDatabase.SaveAssets();
+            }
 
             var ink = AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath);
             if (ink == null)
@@ -149,22 +166,30 @@ namespace LastTranslator.EditorTools
             var hud = hudText.gameObject.AddComponent<HudView>();
 
             // 대사 창
-            var box = Panel("DialogueBox", canvas, new Color(Navy.r, Navy.g, Navy.b, 0.9f));
+            // 화면 아래를 가로로 다 덮는 기록지: 심해색 바탕에 위쪽 괘선 한 줄
+            var box = Panel("DialogueBox", canvas, new Color(Deep.r, Deep.g, Deep.b, 0.86f));
             box.raycastTarget = false; // 클릭은 AdvanceButton이 받음
             var boxRt = box.rectTransform;
             boxRt.anchorMin = new Vector2(0, 0);
             boxRt.anchorMax = new Vector2(1, 0);
             boxRt.pivot = new Vector2(0.5f, 0);
-            boxRt.offsetMin = new Vector2(120, 40);
-            boxRt.offsetMax = new Vector2(-120, 300);
-            var speakerPanel = Panel("SpeakerPanel", box.transform, Hex("#14283D"));
+            boxRt.offsetMin = new Vector2(0, 0);
+            boxRt.offsetMax = new Vector2(0, 290);
+            var boxRule = Panel("TopRule", box.transform, Line);
+            boxRule.raycastTarget = false;
+            Place(boxRule.rectTransform, new Vector2(0, 1), new Vector2(1, 1), Vector2.zero, new Vector2(0, 1), new Vector2(0.5f, 1));
+            // 이름표: 바탕 없이 이름 글자와 그 앞의 짧은 공명색 괘선만
+            var speakerPanel = Panel("SpeakerPanel", box.transform, new Color(0, 0, 0, 0));
             speakerPanel.raycastTarget = false;
-            Place(speakerPanel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(30, 0), new Vector2(320, 54), new Vector2(0, 0.5f));
+            Place(speakerPanel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -24), new Vector2(480, 48), new Vector2(0, 1));
+            var speakerMark = Panel("Mark", speakerPanel.transform, Teal);
+            speakerMark.raycastTarget = false;
+            Place(speakerMark.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(24, 2), new Vector2(0, 0.5f));
             var speakerText = Text("Speaker", speakerPanel.transform, 26, Paper, TextAlignmentOptions.MidlineLeft);
             speakerText.fontStyle = FontStyles.Bold;
-            Stretch(speakerText.rectTransform, new Vector2(22, 0), new Vector2(-12, 0));
+            Stretch(speakerText.rectTransform, new Vector2(40, 0), new Vector2(0, 0));
             var body = Text("Body", box.transform, 32, Paper, TextAlignmentOptions.TopLeft);
-            Stretch(body.rectTransform, new Vector2(60, 30), new Vector2(-60, -52));
+            Stretch(body.rectTransform, new Vector2(190, 36), new Vector2(-190, -84));
             var indicator = Text("ContinueIndicator", box.transform, 26, Teal, TextAlignmentOptions.BottomRight);
             indicator.text = "▼";
             Place(indicator.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-30, 20), new Vector2(60, 40), new Vector2(1, 0));
@@ -176,6 +201,14 @@ namespace LastTranslator.EditorTools
             Place(choiceRoot, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-80, 60), new Vector2(640, 480), new Vector2(1, 0.5f));
             Layout(choiceRoot.GetComponent<VerticalLayoutGroup>(), 14, TextAnchor.LowerCenter);
             var choiceTemplate = MakeButton("ChoiceTemplate", choiceRoot, "선택지", 26, 76);
+            // 기록지처럼 왼쪽에 번호를 달고 글은 왼쪽 정렬
+            var choiceLabel = choiceTemplate.transform.Find("Label").GetComponent<TextMeshProUGUI>();
+            choiceLabel.alignment = TextAlignmentOptions.MidlineLeft;
+            Stretch(choiceLabel.rectTransform, new Vector2(78, 0), new Vector2(-24, 0));
+            var choiceIndex = Text("Index", choiceTemplate.transform, 20, Gray, TextAlignmentOptions.MidlineLeft);
+            choiceIndex.text = "01";
+            Place(choiceIndex.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(28, 0), new Vector2(44, 0), new Vector2(0, 0.5f));
+            Set(choiceTemplate.GetComponent<ButtonAccent>(), "index", choiceIndex);
             var timer = Text("Timer", choiceRoot, 56, Hex("#E0564B"), TextAlignmentOptions.Bottom);
             timer.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             Place(timer.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, 10), new Vector2(200, 80), new Vector2(0.5f, 0));
@@ -210,6 +243,11 @@ namespace LastTranslator.EditorTools
             CompactStretch(options, new Vector2(0, 0), new Vector2(1, 1), new Vector2(580, 112), new Vector2(-60, -176), new Vector2(0.5f, 1));
             var optionTemplate = MakeButton("OptionTemplate", options, "선택지", 24, 58);
             Compact(optionTemplate.GetComponentInChildren<TextMeshProUGUI>()).fontSize = 30;
+            // 틀린 답은 붉게 가라앉고 괘선이 붉어진다 (글자는 PuzzlePresenter가 긋는다)
+            var optionColors = optionTemplate.colors;
+            optionColors.disabledColor = new Color(1f, 0.5f, 0.45f, 0.75f);
+            optionTemplate.colors = optionColors;
+            SetBool(optionTemplate.GetComponent<ButtonAccent>(), "wrongWhenDisabled", true);
             var pFeedback = Text("Feedback", pt, 24, Paper, TextAlignmentOptions.Left);
             Place(pFeedback.rectTransform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 46), new Vector2(0, 40), new Vector2(0, 0));
             pFeedback.rectTransform.offsetMin = new Vector2(580, 40);
@@ -233,7 +271,7 @@ namespace LastTranslator.EditorTools
             field.name = "InputField";
             field.transform.SetParent(nameBg.transform, false);
             Place((RectTransform)field.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-110, 0), new Vector2(420, 72));
-            field.GetComponent<Image>().color = Hex("#14283D");
+            field.GetComponent<Image>().color = PanelC;
             foreach (var t in field.GetComponentsInChildren<TMP_Text>(true))
             {
                 t.font = _font;
@@ -254,6 +292,7 @@ namespace LastTranslator.EditorTools
             Stretch(flash.rectTransform);
             flash.raycastTarget = false;
             var title = Text("TitleCard", canvas, 64, Paper, TextAlignmentOptions.Center);
+            title.font = _serif;
             Stretch(title.rectTransform);
             title.alpha = 0;
             var screenFx = canvasGo.AddComponent<ScreenFx>();
@@ -261,6 +300,9 @@ namespace LastTranslator.EditorTools
             // 메뉴 (Stage 밖: 화면 진동에 흔들리지 않게, 맨 위에 그린다)
             hudMenu.transform.SetAsLastSibling(); // 화면 전체를 덮는 진행 버튼보다 위에서 눌리게
             var menus = BuildMenus(canvasGo.transform, backgrounds, glyphLibrary);
+            // 메뉴 화면 제목(일시정지, 설정, 엔딩 기록…)은 명조
+            foreach (var h in menus.GetComponentsInChildren<TextMeshProUGUI>(true).Where(t => t.name == "Heading"))
+                h.font = _serif;
             Set(menus, "hudMenuButton", hudMenu);
 
             // 이야기 진행
@@ -281,6 +323,7 @@ namespace LastTranslator.EditorTools
             Set(dialogue, "speakerPanel", speakerPanel.gameObject);
             Set(dialogue, "speakerText", speakerText);
             Set(dialogue, "bodyText", body);
+            if (_serif != _font) Set(dialogue, "narrationFont", _serif);
             Set(dialogue, "continueIndicator", indicator.gameObject);
             Set(choices, "container", choiceRoot);
             Set(choices, "template", choiceTemplate);
@@ -340,24 +383,24 @@ namespace LastTranslator.EditorTools
             return false;
         }
 
-        static TMP_FontAsset EnsureFontAsset()
+        static TMP_FontAsset EnsureFontAsset(string fontFile, string assetPath, string assetName)
         {
-            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath);
+            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
             if (existing != null) return existing;
 
-            var source = AssetDatabase.LoadAssetAtPath<Font>(FontFile);
+            var source = AssetDatabase.LoadAssetAtPath<Font>(fontFile);
             if (source == null)
             {
-                Debug.LogError("[Build Game Scene] 한글 폰트를 찾지 못했습니다: " + FontFile);
+                Debug.LogError("[Build Game Scene] 한글 폰트를 찾지 못했습니다: " + fontFile);
                 return null;
             }
             var fontAsset = TMP_FontAsset.CreateFontAsset(source, 90, 9, GlyphRenderMode.SDFAA, 2048, 2048,
                                                           AtlasPopulationMode.Dynamic, true);
-            fontAsset.name = "UI Font SDF";
-            AssetDatabase.CreateAsset(fontAsset, FontAssetPath);
-            fontAsset.atlasTextures[0].name = "UI Font SDF Atlas";
+            fontAsset.name = assetName;
+            AssetDatabase.CreateAsset(fontAsset, assetPath);
+            fontAsset.atlasTextures[0].name = assetName + " Atlas";
             AssetDatabase.AddObjectToAsset(fontAsset.atlasTextures[0], fontAsset);
-            fontAsset.material.name = "UI Font SDF Material";
+            fontAsset.material.name = assetName + " Material";
             AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
             AssetDatabase.SaveAssets();
             return fontAsset;
@@ -389,10 +432,12 @@ namespace LastTranslator.EditorTools
             if (emblem.sprite == null) emblem.enabled = false;
             Place(emblem.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -80), new Vector2(200, 200), new Vector2(0, 1));
             var gameTitle = Text("GameTitle", title.transform, 104, Paper, TextAlignmentOptions.TopLeft);
+            gameTitle.font = _serif;
             gameTitle.text = "마지막 번역가";
             gameTitle.fontStyle = FontStyles.Bold;
             Place(gameTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -290), new Vector2(1000, 140), new Vector2(0, 1));
             var tagline = Text("Tagline", title.transform, 30, Gray, TextAlignmentOptions.TopLeft);
+            tagline.font = _serif;
             tagline.text = "서로 완전히 이해하려면 나를 잃어야 하는가?";
             Place(tagline.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(166, -440), new Vector2(1200, 50), new Vector2(0, 1));
             // 버튼 묶음 위끝(아래에서 100 + 368 = 468)이 한 줄 소개(위에서 490)와 120px쯤 떨어지게
@@ -486,7 +531,7 @@ namespace LastTranslator.EditorTools
             var cardsFrame = ScrollList("Cards", endPanel.transform, out var cards);
             Place(cardsFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(1120, 760), new Vector2(0.5f, 1));
             Layout(cards.gameObject.AddComponent<VerticalLayoutGroup>(), 14, TextAnchor.UpperCenter);
-            var card = Panel("CardTemplate", cards, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.85f));
+            var card = Panel("CardTemplate", cards, new Color(PanelC.r, PanelC.g, PanelC.b, 0.85f));
             card.gameObject.AddComponent<LayoutElement>().preferredHeight = 136;
             card.raycastTarget = false;
             var cardLabel = Text("Label", card.transform, 28, Paper, TextAlignmentOptions.MidlineLeft);
@@ -512,7 +557,7 @@ namespace LastTranslator.EditorTools
             grid.spacing = new Vector2(14, 14);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 2;
-            var ppCard = Panel("CardTemplate", ppGrid, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.85f));
+            var ppCard = Panel("CardTemplate", ppGrid, new Color(PanelC.r, PanelC.g, PanelC.b, 0.85f));
             ppCard.raycastTarget = false;
             var ppLabel = Text("Label", ppCard.transform, 26, Paper, TextAlignmentOptions.MidlineLeft);
             ppLabel.richText = true;
@@ -536,7 +581,7 @@ namespace LastTranslator.EditorTools
             PadForScroll(aTabs);
             var aTab = MakeButton("TabTemplate", aTabs, "항목", 24, 54);
             aTab.GetComponentInChildren<TextMeshProUGUI>().alignment = TextAlignmentOptions.MidlineLeft;
-            var aPage = Panel("Page", arcPanel.transform, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.85f));
+            var aPage = Panel("Page", arcPanel.transform, new Color(PanelC.r, PanelC.g, PanelC.b, 0.85f));
             Place(aPage.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-430, -160), new Vector2(1230, 740), new Vector2(0, 1));
             var aViewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D), typeof(Image)).GetComponent<RectTransform>();
             aViewport.SetParent(aPage.transform, false);
@@ -600,7 +645,7 @@ namespace LastTranslator.EditorTools
             Place(entryIcon.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(84, 84), new Vector2(0.5f, 1));
             entryIcon.preserveAspect = true;
             entryIcon.raycastTarget = false;
-            var detail = Panel("Detail", lexPanel.transform, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.85f));
+            var detail = Panel("Detail", lexPanel.transform, new Color(PanelC.r, PanelC.g, PanelC.b, 0.85f));
             Place(detail.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(60, -186), new Vector2(740, 714), new Vector2(0, 1));
             var lexGlyph = BuildGlyphView(detail.transform, library);
             Place((RectTransform)lexGlyph.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -36), new Vector2(270, 270), new Vector2(0.5f, 1));
@@ -792,7 +837,7 @@ namespace LastTranslator.EditorTools
         /// <summary>설정 한 줄: 제목 · ◀ · 값 · ▶ (SettingsView가 복제해 쓴다).</summary>
         static RectTransform SettingRow(Transform parent)
         {
-            var row = Panel("RowTemplate", parent, new Color(Hex("#14283D").r, Hex("#14283D").g, Hex("#14283D").b, 0.8f));
+            var row = Panel("RowTemplate", parent, new Color(PanelC.r, PanelC.g, PanelC.b, 0.8f));
             row.gameObject.AddComponent<LayoutElement>().preferredHeight = 66;
             var t = Text("Title", row.transform, 28, Paper, TextAlignmentOptions.MidlineLeft);
             Place(t.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(36, 0), new Vector2(420, 0), new Vector2(0, 0.5f));
@@ -983,21 +1028,32 @@ namespace LastTranslator.EditorTools
 
         static Button MakeButton(string name, Transform parent, string label, float size, float height)
         {
-            var img = Panel(name, parent, new Color(Navy.r, Navy.g, Navy.b, 0.85f));
+            // 패널색 바탕, 가는 괘선 테두리, 왼쪽 세로 괘선. 고르면 괘선이 공명색으로 켜진다 (ButtonAccent)
+            // 바탕은 불투명하게: Outline이 그리는 테두리 사본이 바탕 아래에서 비쳐 보이지 않게
+            var img = Panel(name, parent, PanelC);
             var outline = img.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(Gray.r, Gray.g, Gray.b, 0.5f);
-            outline.effectDistance = new Vector2(2, -2);
+            outline.effectColor = Line;
+            outline.effectDistance = new Vector2(1, -1);
             var le = img.gameObject.AddComponent<LayoutElement>();
             le.preferredHeight = height;
             var button = img.gameObject.AddComponent<Button>();
             img.gameObject.AddComponent<ButtonSound>();
             var colors = button.colors;
-            colors.highlightedColor = new Color(0.75f, 1f, 0.97f);
-            colors.pressedColor = Teal;
+            colors.normalColor = new Color(0.82f, 0.82f, 0.82f);      // 고르면 바탕이 살짝 밝아진다
+            colors.highlightedColor = Color.white;
+            colors.selectedColor = Color.white;
+            colors.pressedColor = new Color(0.6f, 1f, 0.95f);
+            colors.disabledColor = new Color(0.62f, 0.62f, 0.62f, 0.7f); // 막힌 버튼: 어둡게 가라앉는다
             button.colors = colors;
+            var accent = Panel("Accent", img.transform, Line);
+            accent.raycastTarget = false;
+            Place(accent.rectTransform, new Vector2(0, 0), new Vector2(0, 1), Vector2.zero, new Vector2(4, 0), new Vector2(0, 0.5f));
             var text = Text("Label", img.transform, size, Paper, TextAlignmentOptions.Center);
             text.text = label;
-            Stretch(text.rectTransform, new Vector2(16, 0), new Vector2(-16, 0));
+            Stretch(text.rectTransform, new Vector2(20, 0), new Vector2(-16, 0));
+            var fx = img.gameObject.AddComponent<ButtonAccent>();
+            Set(fx, "accent", accent);
+            Set(fx, "outline", outline);
             return button;
         }
 
@@ -1036,6 +1092,15 @@ namespace LastTranslator.EditorTools
             var prop = so.FindProperty(field);
             if (prop == null) throw new Exception($"{target.GetType().Name}에 {field} 필드가 없음");
             prop.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetBool(Object target, string field, bool value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null) throw new Exception($"{target.GetType().Name}에 {field} 필드가 없음");
+            prop.boolValue = value;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
