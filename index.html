@@ -12,10 +12,14 @@
     #bar { width: 240px; height: 4px; background: #1d2c3a; }
     #fill { width: 0; height: 100%; background: #3fd0c0; }
     #error { color: #e08a7a; max-width: 80%; text-align: center; }
+    #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: rgba(11,22,32,0.94); color: #c9d6e2;
+              font-family: sans-serif; font-size: 17px; flex-direction: column; gap: 6px; align-items: center; justify-content: center; text-align: center; line-height: 1.6; }
+    @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
   </style>
 </head>
 <body>
   <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="rotate"><div>화면을 가로로 돌려 주세요</div><div style="color:#7f93a4; font-size: 14px">이 게임은 가로 화면으로 합니다</div></div>
   <div id="loading"><div>마지막 번역가 · 불러오는 중</div><div id="bar"><div id="fill"></div></div><div id="error"></div></div>
   <script>
     var canvas = document.querySelector("#unity-canvas");
@@ -40,6 +44,13 @@
       }).then(function () {
         document.querySelector("#loading").remove();
       }).catch(function (message) {
+        // 휴대폰 앱 안 브라우저 등이 넣는 스크립트의 오류는 내용 없이 "Script error."로만 온다.
+        // 게임은 그대로 돌아가므로 로딩 화면만 걷고 계속한다.
+        if (String(message).indexOf("Script error") >= 0) {
+          console.warn("무시한 외부 스크립트 오류:", message);
+          var l = document.querySelector("#loading"); if (l) l.remove();
+          return;
+        }
         document.querySelector("#error").textContent = "실행하지 못했습니다: " + message;
       });
     };
