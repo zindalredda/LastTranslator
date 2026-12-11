@@ -59,6 +59,8 @@ namespace LastTranslator.EditorTools
 
         static TMP_FontAsset _font;
         static TMP_FontAsset _serif; // 없으면 _font
+        static Sprite _rough;        // 손으로 자른 종이 같은 판 모양 (Art/UI/ui_panel_rough.png, 9-slice)
+        const string RoughPath = "Assets/_Project/Art/UI/ui_panel_rough.png";
 
         [MenuItem("Last Translator/Build Game Scene")]
         public static void Build()
@@ -73,6 +75,7 @@ namespace LastTranslator.EditorTools
             _font = EnsureFontAsset(FontFile, FontAssetPath, "UI Font SDF");
             if (_font == null) return;
             _serif = EnsureFontAsset(SerifFile, SerifAssetPath, "Serif Font SDF") ?? _font;
+            _rough = EnsureRoughSprite();
             // 명조에 없는 기호(■, ▼ 등)는 고딕에서 빌려 온다
             if (_serif != _font && (_serif.fallbackFontAssetTable == null || !_serif.fallbackFontAssetTable.Contains(_font)))
             {
@@ -136,6 +139,7 @@ namespace LastTranslator.EditorTools
             var background = Panel("Background", canvas, Navy);
             Stretch(background.rectTransform);
             background.raycastTarget = false;
+            Envelope(background); // 16:9가 아닌 화면에서도 늘어나지 않고 넘치는 쪽을 잘라 낸다
 
             // 자아 연출: 배경 바로 위, 대사 창과 HUD 아래. 클릭은 막지 않는다.
             var egoRoot = new GameObject("EgoOverlay", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -143,6 +147,7 @@ namespace LastTranslator.EditorTools
             Stretch(egoRoot);
             var egoGlow = Overlay("EdgeGlow", egoRoot, fxSprites.FirstOrDefault(s => s.name == "ego_edge_glow"));
             var egoMarks = Overlay("EdgeMarks", egoRoot, fxSprites.FirstOrDefault(s => s.name == "ego_edge_marks"));
+            Envelope(egoMarks); // 문양 조각이 옆으로 퍼져 찌그러지지 않게 (부드러운 EdgeGlow는 늘어나도 티가 안 나서 그대로)
             var drift = new GameObject("Drift", typeof(RectTransform)).GetComponent<RectTransform>();
             drift.SetParent(egoRoot, false);
             Stretch(drift);
@@ -177,11 +182,12 @@ namespace LastTranslator.EditorTools
             boxRt.anchorMin = new Vector2(0, 0);
             boxRt.anchorMax = new Vector2(1, 0);
             boxRt.pivot = new Vector2(0.5f, 0);
-            boxRt.offsetMin = new Vector2(0, 0);
-            boxRt.offsetMax = new Vector2(0, 290);
-            var boxRule = Panel("TopRule", box.transform, Line);
-            boxRule.raycastTarget = false;
-            Place(boxRule.rectTransform, new Vector2(0, 1), new Vector2(1, 1), Vector2.zero, new Vector2(0, 1), new Vector2(0.5f, 1));
+            boxRt.offsetMin = new Vector2(-16, -16);
+            boxRt.offsetMax = new Vector2(16, 290);
+            Rough(box, shadow: false);
+            var boxEdge = box.gameObject.AddComponent<Outline>(); // 울퉁불퉁한 위 변을 괘선색으로 한 번 더 긋는다
+            boxEdge.effectColor = Line;
+            boxEdge.effectDistance = new Vector2(1.5f, 1.5f);
             // 이름표: 바탕 없이 이름 글자와 그 앞의 짧은 공명색 괘선만
             var speakerPanel = Panel("SpeakerPanel", box.transform, new Color(0, 0, 0, 0));
             speakerPanel.raycastTarget = false;
@@ -286,7 +292,11 @@ namespace LastTranslator.EditorTools
             optionTemplate.colors = optionColors;
             SetBool(optionTemplate.GetComponent<ButtonAccent>(), "wrongWhenDisabled", true);
             var pFeedback = Text("Feedback", pt, 22, Paper, TextAlignmentOptions.TopLeft);
-            Stretch(pFeedback.rectTransform, new Vector2(740, 10), new Vector2(-250, 124));
+            // 오른쪽 단 아래, 선택지와 보내기 버튼 사이의 띠 (예전에는 위쪽 기준이라 글이 화면 맨 위로 올라가 잘렸다)
+            pFeedback.rectTransform.anchorMin = Vector2.zero;
+            pFeedback.rectTransform.anchorMax = new Vector2(1, 0);
+            pFeedback.rectTransform.offsetMin = new Vector2(740, 10);
+            pFeedback.rectTransform.offsetMax = new Vector2(-250, 124);
             CompactStretch(pFeedback, new Vector2(0, 0), new Vector2(1, 0), new Vector2(440, 10), new Vector2(-300, 104), new Vector2(0, 0)).fontSize = 20;
             var sendButton = MakeButton("SendButton", pt, "보내기", 26, 60);
             Place((RectTransform)sendButton.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(0, 20), new Vector2(220, 64), new Vector2(1, 0));
@@ -458,11 +468,16 @@ namespace LastTranslator.EditorTools
             var menus = menuRoot.gameObject.AddComponent<MenuController>();
 
             // 시작 화면 (피그마 컨셉 "수심 기록" 1번): 오른쪽 동심원 파동과 문양은 배경 그림, 왼쪽에 기록 표지·제목·글자 메뉴
-            var title = Panel("TitlePanel", menuRoot, Color.white);
+            // 판 자체는 바탕색만, 그림은 16:9 비율을 지키는 "Art" 자식에 (화면 비율이 달라도 늘어나지 않게)
+            var title = Panel("TitlePanel", menuRoot, Navy);
             Stretch(title.rectTransform);
-            title.sprite = backgrounds.FirstOrDefault(b => b.name == "bg_title")
-                           ?? backgrounds.FirstOrDefault(b => b.name == "bg_resonance_room");
-            if (title.sprite == null) title.color = Navy;
+            var titleArt = Panel("Art", title.transform, Color.white);
+            Stretch(titleArt.rectTransform);
+            titleArt.raycastTarget = false;
+            titleArt.sprite = backgrounds.FirstOrDefault(b => b.name == "bg_title")
+                              ?? backgrounds.FirstOrDefault(b => b.name == "bg_resonance_room");
+            if (titleArt.sprite == null) titleArt.color = Navy;
+            Envelope(titleArt);
             var shade = Panel("Shade", title.transform, new Color(Navy.r, Navy.g, Navy.b, 0f));
             Stretch(shade.rectTransform);
             shade.raycastTarget = false;
@@ -484,6 +499,8 @@ namespace LastTranslator.EditorTools
             var tContinue = MakeTextItem("Continue", titleCol, "이어하기", 32, 56);
             var tNew = MakeTextItem("NewGame", titleCol, "새로 시작", 32, 56);
             var tLoad = MakeTextItem("Load", titleCol, "불러오기", 32, 56);
+            var tEndless = MakeTextItem("Endless", titleCol, "무한 해독", 32, 56); // 엔딩을 하나 보면 열린다
+            tEndless.GetComponentInChildren<TextMeshProUGUI>().richText = true;
             var tSettings = MakeTextItem("Settings", titleCol, "설정", 32, 56);
             var tQuit = MakeTextItem("Quit", titleCol, "끝내기", 32, 56);
             // 기록 묶음: 아래쪽에 가로 한 줄
@@ -582,6 +599,7 @@ namespace LastTranslator.EditorTools
             Place(cardsFrame, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -170), new Vector2(1120, 760), new Vector2(0.5f, 1));
             Layout(cards.gameObject.AddComponent<VerticalLayoutGroup>(), 14, TextAnchor.UpperCenter);
             var card = Panel("CardTemplate", cards, new Color(PanelC.r, PanelC.g, PanelC.b, 0.85f));
+            Rough(card);
             card.gameObject.AddComponent<LayoutElement>().preferredHeight = 136;
             card.raycastTarget = false;
             var cardLabel = Text("Label", card.transform, 28, Paper, TextAlignmentOptions.MidlineLeft);
@@ -608,6 +626,7 @@ namespace LastTranslator.EditorTools
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             grid.constraintCount = 2;
             var ppCard = Panel("CardTemplate", ppGrid, new Color(PanelC.r, PanelC.g, PanelC.b, 0.85f));
+            Rough(ppCard);
             ppCard.raycastTarget = false;
             var ppLabel = Text("Label", ppCard.transform, 26, Paper, TextAlignmentOptions.MidlineLeft);
             ppLabel.richText = true;
@@ -632,6 +651,7 @@ namespace LastTranslator.EditorTools
             var aTab = MakeButton("TabTemplate", aTabs, "항목", 24, 54);
             aTab.GetComponentInChildren<TextMeshProUGUI>().alignment = TextAlignmentOptions.MidlineLeft;
             var aPage = Panel("Page", arcPanel.transform, new Color(PanelC.r, PanelC.g, PanelC.b, 0.85f));
+            Rough(aPage);
             Place(aPage.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-430, -160), new Vector2(1230, 740), new Vector2(0, 1));
             var aViewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D), typeof(Image)).GetComponent<RectTransform>();
             aViewport.SetParent(aPage.transform, false);
@@ -696,6 +716,7 @@ namespace LastTranslator.EditorTools
             entryIcon.preserveAspect = true;
             entryIcon.raycastTarget = false;
             var detail = Panel("Detail", lexPanel.transform, new Color(PanelC.r, PanelC.g, PanelC.b, 0.85f));
+            Rough(detail);
             Place(detail.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(60, -186), new Vector2(740, 714), new Vector2(0, 1));
             var lexGlyph = BuildGlyphView(detail.transform, library);
             Place((RectTransform)lexGlyph.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -36), new Vector2(270, 270), new Vector2(0.5f, 1));
@@ -783,6 +804,7 @@ namespace LastTranslator.EditorTools
             Set(menus, "pausePeople", pPeople);
             Set(menus, "people", peopleView);
             Set(menus, "titleArchive", tArchive);
+            Set(menus, "titleEndless", tEndless);
             Set(menus, "archive", archiveView);
             Set(menus, "lexicon", lexiconView);
             Set(menus, "pausePanel", pause.gameObject);
@@ -888,6 +910,7 @@ namespace LastTranslator.EditorTools
         static RectTransform SettingRow(Transform parent)
         {
             var row = Panel("RowTemplate", parent, new Color(PanelC.r, PanelC.g, PanelC.b, 0.8f));
+            Rough(row, shadow: false);
             row.gameObject.AddComponent<LayoutElement>().preferredHeight = 66;
             var t = Text("Title", row.transform, 28, Paper, TextAlignmentOptions.MidlineLeft);
             Place(t.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(36, 0), new Vector2(420, 0), new Vector2(0, 0.5f));
@@ -898,6 +921,14 @@ namespace LastTranslator.EditorTools
             var next = MakeButton("Next", row.transform, "▶", 26, 56);
             Place((RectTransform)next.transform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-24, 0), new Vector2(64, 56), new Vector2(1, 0.5f));
             return row.rectTransform;
+        }
+
+        /// <summary>그림을 16:9 비율 그대로 부모를 꽉 채우게 (넘치는 쪽은 화면 밖으로). 21:9 폰·4:3 태블릿에서 늘어나지 않는다.</summary>
+        static void Envelope(Image img)
+        {
+            var fit = img.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = 16f / 9f;
         }
 
         static Image Overlay(string name, Transform parent, Sprite sprite)
@@ -1062,6 +1093,42 @@ namespace LastTranslator.EditorTools
             return img;
         }
 
+        /// <summary>판을 손으로 자른 종이 모양으로 (9-slice). shadow면 리소 인쇄처럼 어긋나 찍힌 먹 그림자도.</summary>
+        static void Rough(Image img, bool shadow = true)
+        {
+            if (_rough == null) return;
+            img.sprite = _rough;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1.4f;
+            if (shadow) AddPrintShadow(img);
+        }
+
+        static void AddPrintShadow(Image img)
+        {
+            var sh = img.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0.012f, 0.031f, 0.051f, 0.95f); // 먹색
+            sh.effectDistance = new Vector2(6, -6);
+            sh.useGraphicAlpha = false;
+        }
+
+        /// <summary>Art/UI/ui_panel_rough.png를 9-slice 스프라이트로 들여온다 (가장자리 24px 고정).</summary>
+        static Sprite EnsureRoughSprite()
+        {
+            var ti = AssetImporter.GetAtPath(RoughPath) as TextureImporter;
+            if (ti == null) { Debug.LogWarning("[SceneBuilder] 판 모양이 없습니다: python Tools/ArtGen/gen_ui.py"); return null; }
+            var border = new Vector4(24, 24, 24, 24);
+            if (ti.textureType != TextureImporterType.Sprite || ti.spriteBorder != border || ti.mipmapEnabled)
+            {
+                ti.textureType = TextureImporterType.Sprite;
+                ti.spriteImportMode = SpriteImportMode.Single;
+                ti.spriteBorder = border;
+                ti.mipmapEnabled = false;
+                ti.alphaIsTransparency = true;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(RoughPath);
+        }
+
         static TextMeshProUGUI Text(string name, Transform parent, float size, Color color, TextAlignmentOptions align)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -1078,12 +1145,15 @@ namespace LastTranslator.EditorTools
 
         static Button MakeButton(string name, Transform parent, string label, float size, float height)
         {
-            // 패널색 바탕, 가는 괘선 테두리, 왼쪽 세로 괘선. 고르면 괘선이 공명색으로 켜진다 (ButtonAccent)
+            // 손으로 자른 종이 판, 울퉁불퉁한 괘선 테두리, 왼쪽 세로 괘선, 아래 오른쪽으로 어긋나 찍힌 먹 그림자.
+            // 고르면 괘선이 공명색으로 켜진다 (ButtonAccent)
             // 바탕은 불투명하게: Outline이 그리는 테두리 사본이 바탕 아래에서 비쳐 보이지 않게
             var img = Panel(name, parent, PanelC);
+            Rough(img, shadow: false);
             var outline = img.gameObject.AddComponent<Outline>();
             outline.effectColor = Line;
-            outline.effectDistance = new Vector2(1, -1);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            AddPrintShadow(img);
             var le = img.gameObject.AddComponent<LayoutElement>();
             le.preferredHeight = height;
             var button = img.gameObject.AddComponent<Button>();
@@ -1097,7 +1167,7 @@ namespace LastTranslator.EditorTools
             button.colors = colors;
             var accent = Panel("Accent", img.transform, Line);
             accent.raycastTarget = false;
-            Place(accent.rectTransform, new Vector2(0, 0), new Vector2(0, 1), Vector2.zero, new Vector2(4, 0), new Vector2(0, 0.5f));
+            Place(accent.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(9, 0), new Vector2(4, -18), new Vector2(0, 0.5f));
             var text = Text("Label", img.transform, size, Paper, TextAlignmentOptions.Center);
             text.text = label;
             Stretch(text.rectTransform, new Vector2(20, 0), new Vector2(-16, 0));

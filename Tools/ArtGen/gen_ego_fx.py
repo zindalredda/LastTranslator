@@ -100,6 +100,8 @@ def marks_svg():
     while len(frags) < 170 and tries < 20000:
         tries += 1
         x, y = rng.uniform(0, W), rng.uniform(0, H)
+        if y > H - 340:  # 아래 300px는 대사 창 — 글 사이에 조각이 끼어 보이지 않게 비운다
+            continue
         w = edge_weight(x, y)
         if rng.random() > w ** 1.6:
             continue

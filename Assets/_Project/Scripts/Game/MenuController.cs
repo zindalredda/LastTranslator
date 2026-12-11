@@ -29,6 +29,7 @@ namespace LastTranslator.Game
         [SerializeField] Button titleLexicon;  // 공명어 도감
         [SerializeField] Button titlePeople;   // 인물 기록
         [SerializeField] Button titleArchive;  // 설정 자료집 (100% 클리어 뒤)
+        [SerializeField] Button titleEndless;  // 무한 해독 (엔딩을 하나라도 본 뒤)
         [SerializeField] TMP_Text titleNote;   // 회차 기록 한 줄
 
         [Header("일시정지")]
@@ -74,6 +75,7 @@ namespace LastTranslator.Game
             titleLexicon.onClick.AddListener(() => { HideAll(); lexicon.Show(ShowTitle); });
             if (titlePeople != null) titlePeople.onClick.AddListener(() => { HideAll(); people.Show(ShowTitle); });
             if (titleArchive != null) titleArchive.onClick.AddListener(OpenArchive);
+            if (titleEndless != null) titleEndless.onClick.AddListener(OpenEndless);
 
             pauseResume.onClick.AddListener(Resume);
             if (hudMenuButton != null) hudMenuButton.onClick.AddListener(() => { if (!IsOpen && game.InGame) ShowPause(); });
@@ -142,6 +144,9 @@ namespace LastTranslator.Game
                 img.color = src.color;
                 img.type = src.type;
             }
+            // 시작 화면 그림은 비율을 지키는 "Art" 자식에 있다: 그대로 복사해 온다
+            var art = titlePanel.transform.Find("Art");
+            if (art != null) Instantiate(art.gameObject, rt, false).name = "Art";
             var shade = titlePanel.transform.Find("Shade");
             if (shade != null) Instantiate(shade.gameObject, rt, false).name = "Shade";
             _titleBackdrop = go;
@@ -190,6 +195,17 @@ namespace LastTranslator.Game
                 if (label != null)
                     label.text = MetaProgress.IsComplete ? "설정 자료집" : "<color=#6B757F>설정 자료집  잠김</color>";
             }
+            if (titleEndless != null)
+            {
+                var label = titleEndless.GetComponentInChildren<TMP_Text>();
+                if (label != null)
+                {
+                    label.richText = true;
+                    label.text = !MetaProgress.EndlessUnlocked ? "<color=#6B757F>무한 해독  잠김</color>"
+                        : MetaProgress.EndlessBest > 0 ? $"무한 해독  <size=70%><color=#3FD1C4>최고 {MetaProgress.EndlessBest}</color></size>"
+                        : "무한 해독";
+                }
+            }
             if (MetaProgress.TakeArchiveAnnouncement())
                 Toast("모든 엔딩을 보았습니다. 설정 자료집이 열렸습니다.");
         }
@@ -228,6 +244,17 @@ namespace LastTranslator.Game
             }
             HideAll();
             archive.Show(ShowTitle);
+        }
+
+        void OpenEndless()
+        {
+            if (!MetaProgress.EndlessUnlocked)
+            {
+                Toast("엔딩을 하나 보면 열립니다.");
+                return;
+            }
+            HideAll();
+            game.StartEndless();
         }
 
         void OpenSlots(SlotListView.Mode mode, System.Action back)
@@ -271,11 +298,11 @@ namespace LastTranslator.Game
         }
 
         /// <summary>퍼즐 중에 도감을 연다. 퍼즐은 그대로 두고 위에 겹친다.</summary>
-        public void OpenLexiconOverPuzzle(Core.Glyphs.Utterance current, Core.Glyphs.Utterance currentA = null)
+        public void OpenLexiconOverPuzzle(Core.Glyphs.Utterance current, Core.Glyphs.Utterance currentA = null, bool blind = false)
         {
             if (IsOpen || _lexiconClosedFrame == Time.frameCount) return;
             _lexiconOverPuzzle = true;
-            lexicon.Show(() => _lexiconOverPuzzle = false, fromPuzzle: true, current: current, currentA: currentA);
+            lexicon.Show(() => _lexiconOverPuzzle = false, fromPuzzle: true, current: current, currentA: currentA, blind: blind);
         }
 
         /// <summary>첫 퍼즐: 도감을 퍼즐 위에 열고 지금 울림의 층을 하나씩 짚어 준다.</summary>

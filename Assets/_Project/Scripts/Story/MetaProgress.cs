@@ -22,6 +22,7 @@ namespace LastTranslator.Story
             public List<string> people = new List<string>();      // 만난 순서 (People 열쇠)
             public List<string> coached = new List<string>();     // 도감 안내를 본 퍼즐 id
             public bool archiveAnnounced;                          // 설정 자료집이 열렸다고 알렸는가
+            public int endlessBest;                                // 무한 해독 최고 연속 기록
         }
 
         /// <summary>100% 클리어: 엔딩 A~E를 모두 봤다. 설정 자료집이 열린다.</summary>
@@ -61,6 +62,20 @@ namespace LastTranslator.Story
         }
 
         public static bool IsReplay => D.endings.Count > 0;
+
+        /// <summary>무한 해독: 엔딩을 하나라도 보면 시작 화면에서 열린다.</summary>
+        public static bool EndlessUnlocked => D.endings.Count > 0;
+
+        public static int EndlessBest => D.endlessBest;
+
+        /// <summary>연속 해독 수를 남긴다. 최고 기록을 넘었으면 true.</summary>
+        public static bool RecordEndless(int streak)
+        {
+            if (streak <= D.endlessBest) return false;
+            D.endlessBest = streak;
+            Save();
+            return true;
+        }
 
         public static bool HasSeen(string ending) => D.endings.Contains(ending);
 
@@ -152,7 +167,7 @@ namespace LastTranslator.Story
         public static void Overwrite(IEnumerable<string> endings)
         {
             var words = D.words;
-            _data = new Data { endings = new List<string>(endings), words = words, people = D.people, coached = D.coached };
+            _data = new Data { endings = new List<string>(endings), words = words, people = D.people, coached = D.coached, endlessBest = D.endlessBest };
             foreach (var _ in _data.endings) _data.endingTicks.Add(DateTime.Now.Ticks);
             Save();
         }

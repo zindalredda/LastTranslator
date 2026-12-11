@@ -2,9 +2,8 @@
 배경 마무리 (후처리). gen_backgrounds.py가 SVG로 그린 평면 그림에 빛과 질감을 입힌다.
 
   1. 반사   : 바닥이 있는 장면은 밝은 것이 바닥에 옅게 비친다
-  2. 색     : 채도를 덜고 검정을 먹색으로 띄운다 (네온 → 물감)
-  3. 색보정 : 어둠은 심해 남색 쪽으로 조금, 중간 대비는 살짝
-  4. 질감   : 물감 얼룩 + 종이 결
+  2. 인쇄   : 리소그래프처럼 잉크 몇 가지와 망점으로 다시 찍는다 (riso.py)
+  3. 질감   : 종이 결과 잉크 얼룩
 
 빛 번짐(bloom)·빛살·렌즈 색 갈라짐·떠다니는 먼지 같은 '영화 같은' 효과는 일부러 뺐다.
 매끈하게 번지는 빛이 장면마다 똑같이 들어가면 생성 그림처럼 보이기 때문이다.
@@ -15,6 +14,8 @@ import zlib
 
 import numpy as np
 from PIL import Image, ImageFilter
+
+from riso import riso, paper
 
 DEEP = np.array([6, 16, 25], dtype=np.float32) / 255.0  # 심해 #061019
 
@@ -195,7 +196,7 @@ def finish(path, name, floor=None, reflect_strength=0.22, **_old):
     a = np.asarray(Image.open(path).convert("RGB"), dtype=np.float32) / 255.0
     if floor:
         a = reflect(a, floor, reflect_strength * 0.6, blur=4)
-    a = mute(a)
-    a = grade(a, lift=0.25, contrast=1.1)
-    a = ink(a, seed)
+    # 리소 인쇄 (riso.py): 바탕 잉크 5단 + 별색 셋, 망점, 판 어긋남, 종이 결
+    a = riso(a)
+    a = paper(a, seed)
     Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)).save(path, optimize=True)

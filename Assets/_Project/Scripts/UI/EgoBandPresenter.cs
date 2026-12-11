@@ -182,6 +182,7 @@ namespace LastTranslator.UI
             Vector2 p = EdgePoint(area, margin);
             // 가장자리에서 안쪽으로 번진다 (위험할수록 멀리)
             Vector2 inward = (-p).normalized * Random.Range(20f, danger ? 140f : 60f);
+            if (inward.y < 0f) inward.y *= 0.3f; // 아래(대사 창 쪽)로는 거의 흘러내리지 않는다
 
             d.image.sprite = sprite;
             d.size = Random.Range(70f, danger ? 170f : 120f);
@@ -207,17 +208,20 @@ namespace LastTranslator.UI
             return null;
         }
 
-        /// <summary>driftRoot 중심 기준 좌표로, 네 변 중 하나의 가장자리 띠 안 임의의 점.</summary>
+        /// <summary>대사 창이 차지하는 화면 아래쪽 비율. 문양 조각이 글 사이에 끼지 않게 이 높이 아래로는 내려오지 않는다.</summary>
+        const float DialogueBandRatio = 0.36f;
+
+        /// <summary>driftRoot 중심 기준 좌표로, 위·왼쪽·오른쪽 가장자리 띠 안 임의의 점 (대사 창 높이 위쪽만).</summary>
         static Vector2 EdgePoint(Rect area, float margin)
         {
             float hw = area.width * 0.5f, hh = area.height * 0.5f;
+            float floor = -hh + area.height * DialogueBandRatio + margin * 0.5f;
             float inset = Random.Range(10f, margin);
-            switch (Random.Range(0, 4))
+            switch (Random.Range(0, 3))
             {
-                case 0: return new Vector2(Random.Range(-hw, hw), hh - inset);   // 위
-                case 1: return new Vector2(Random.Range(-hw, hw), -hh + inset);  // 아래
-                case 2: return new Vector2(-hw + inset, Random.Range(-hh, hh));  // 왼쪽
-                default: return new Vector2(hw - inset, Random.Range(-hh, hh));  // 오른쪽
+                case 0: return new Vector2(Random.Range(-hw, hw), hh - inset);          // 위
+                case 1: return new Vector2(-hw + inset, Random.Range(floor, hh));       // 왼쪽
+                default: return new Vector2(hw - inset, Random.Range(floor, hh));       // 오른쪽
             }
         }
 

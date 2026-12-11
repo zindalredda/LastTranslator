@@ -58,6 +58,7 @@ namespace LastTranslator.UI
         readonly List<LexiconEntry> _entryData = new List<LexiconEntry>();
         Utterance _note = new Utterance();
         Utterance _current;
+        bool _blind; // 무한 해독: 모양 일치를 알려 주지 않는다
         Utterance _currentA; // A·B 퍼즐이면 A 울림 (_current는 B)
         Action _onBack;
 
@@ -95,7 +96,8 @@ namespace LastTranslator.UI
         /// <summary>fromPuzzle이면 퍼즐 위에 겹쳐 열린다. 닫으면 퍼즐로 돌아간다. 마지막에 보던 탭을 기억한다.</summary>
         /// <param name="current">지금 울림 (A·B 퍼즐이면 B)</param>
         /// <param name="currentA">A·B 퍼즐의 A 울림. 주면 노트 · A · B 셋을 나란히 보인다</param>
-        public void Show(Action onBack, bool fromPuzzle = false, Utterance current = null, Utterance currentA = null)
+        /// <param name="blind">무한 해독: 노트가 지금 울림과 같은 모양인지 알려 주지 않는다.</param>
+        public void Show(Action onBack, bool fromPuzzle = false, Utterance current = null, Utterance currentA = null, bool blind = false)
         {
             bool compare = current != null && currentGlyph != null;
             bool pair = compare && currentA != null && currentRoot != null;
@@ -110,12 +112,15 @@ namespace LastTranslator.UI
                 _coachAt = -1;
             }
             _current = current;
+            _blind = blind;
             _onBack = onBack;
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             heading.text = $"공명어 도감  <size=60%><color=#3FD1C4>해독 {Lexicon.LearnedCount} / {Lexicon.All.Count}</color></size>";
             if (guide != null)
-                guide.text = fromPuzzle
+                guide.text = blind
+                    ? "칸을 고를 때마다 해석 노트에 겹쳐진다. 지금 울림과 같은지는 알려 주지 않는다. 눈으로 견줘 읽는다."
+                    : fromPuzzle
                     ? "칸을 고를 때마다 해석 노트에 겹쳐진다. 지금 울림과 같은 모양을 만들어 뜻을 읽는다."
                     : "연구소의 공명어 사전. 칸을 고르면 해석 노트에 겹쳐진다. 청록 이름은 해원이 직접 해독한 말이다.";
             var backLabel = backButton.GetComponentInChildren<TMP_Text>();
@@ -434,7 +439,7 @@ namespace LastTranslator.UI
                     ? "<color=#5A646E>도감에서 칸을 고르면 여기에 겹쳐진다.</color>"
                     : "<color=#E8C15A>직역</color>  " + Lexicon.Reading(_note);
             if (noteMatch != null)
-                noteMatch.text = _current == null || empty ? ""
+                noteMatch.text = _current == null || empty || _blind ? ""
                     : _currentA != null && SameShape(_note, _currentA) ? "지금 울림 A와 모양이 같다"
                     : SameShape(_note, _current) ? (_currentA != null ? "지금 울림 B와 모양이 같다" : "지금 울림과 모양이 같다")
                     : "";

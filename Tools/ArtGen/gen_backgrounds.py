@@ -550,7 +550,7 @@ def briefing_room():
     e.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{TEAL}" stroke-width="10" opacity="0.35" filter="url(#glowS)"/>')
     e.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{TEAL}" stroke-width="3" opacity="0.95"/>')
     e.append(f'<text x="490" y="150" font-family="Consolas, monospace" font-size="20" fill="{GRAY}">BABEL · CONFIDENCE 3.2%</text>')
-    e.append(f'<text x="1430" y="548" text-anchor="end" font-family="Consolas, monospace" font-size="16" fill="{TEAL}" opacity="0.5">LIVE FEED 02 · 47 DAYS</text>')
+    e.append(f'<text x="1430" y="548" text-anchor="end" font-family="Consolas, monospace" font-size="16" fill="{TEAL}" opacity="0.5">LIVE FEED 02 · CHORUS</text>')
     e += glass_streak(460, 110, 1000, 460, 0.04)
     # 긴 회의 테이블: 윗면에 화면 빛이 비친다
     e.append(f'<path d="M300,760 L1620,760 L1760,860 L160,860 Z" fill="#1C2631"/>')
@@ -686,9 +686,10 @@ def lab():
     for yy in range(162, 458, 4):
         tv.append(rect(712, yy, 496, 1, "#000", 'opacity="0.22"'))
     tv.append(rect(712, 418, 496, 40, "#000", 'opacity="0.65"'))
-    tv.append(f'<text x="730" y="446" font-family="Malgun Gothic" font-size="22" fill="{PAPER}" opacity="0.85">태평양 구조물 47일째</text>')
-    tv.append(rect(1140, 176, 52, 22, RED, 'opacity="0.8"'))
-    tv.append(f'<text x="1166" y="193" text-anchor="middle" font-family="Arial" font-weight="700" font-size="14" fill="{PAPER}">LIVE</text>')
+    tv.append(f'<text x="730" y="446" font-family="Malgun Gothic" font-size="22" fill="{PAPER}" opacity="0.85">태평양 구조물 46일째</text>')
+    # 생중계 표시: 작은 글자는 망점에 뭉개지므로 글자 없이 빨간 불만 둔다
+    tv.append(f'<circle cx="1178" cy="188" r="8" fill="{RED}"/>')
+    tv.append(f'<circle cx="1178" cy="188" r="15" fill="{RED}" opacity="0.3" filter="url(#glowS)"/>')
     e += window(712, 162, 496, 296, tv, frame="#0C0F13", mullions=0)
     e += glass_streak(712, 162, 496, 296, 0.05)
     e.append(rect(930, 480, 60, 30, "#0A0B0D"))

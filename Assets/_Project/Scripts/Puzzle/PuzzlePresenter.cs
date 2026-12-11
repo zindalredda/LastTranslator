@@ -96,7 +96,8 @@ namespace LastTranslator.Puzzle
             _selected.Clear();
             _shown = def.kind == PuzzleKind.Compose ? null : def.utterance;
 
-            titleText.text = KindLabel(def.kind) +
+            bool endless = def.id == EndlessPuzzles.Id;
+            titleText.text = (endless ? "무한 해독" : KindLabel(def.kind)) +
                              (Debug.isDebugBuild ? $"  ·  <color=#6B757F>{def.id}</color>" : "");
             if (headingLeft != null)
                 headingLeft.text = def.kind == PuzzleKind.Compose ? "보낼 울림" : def.kind == PuzzleKind.Rhythm ? "두 테두리" : "들어온 말";
@@ -129,11 +130,12 @@ namespace LastTranslator.Puzzle
                 case PuzzleKind.Decode:
                     utteranceText.text = Game.Platform.Keys(ReadGuide);
                     sendButton.gameObject.SetActive(false);
-                    foreach (var option in def.options)
+                    foreach (var option in Shuffled(def.options)) // 정답 자리를 외울 수 없게 열 때마다 순서를 섞는다
                     {
                         var o = option;
                         Button b = null;
-                        b = Spawn(o.text, () =>
+                        // A·B 퍼즐은 B를 둘째 줄 첫머리에 둔다 (줄 끝에 "B"만 매달리지 않게)
+                        b = Spawn(paired ? o.text.Replace(" · B ", "\nB ") : o.text, () =>
                         {
                             if (o.result == "wrong")
                             {
@@ -146,7 +148,8 @@ namespace LastTranslator.Puzzle
                                 return;
                             }
                             // "partial"은 흐름과 결을 버린 번역이라 핵과 자리만 기록한다
-                            if (o.result == "partial")
+                            if (endless) { } // 무한 해독은 도감에 기록하지 않는다
+                            else if (o.result == "partial")
                                 Learn(new Utterance { Cores = new List<CoreGlyph>(def.utterance.Cores), Places = new List<Place>(def.utterance.Places) }, o.text);
                             else if (o.result != "missed")
                             {
@@ -188,6 +191,17 @@ namespace LastTranslator.Puzzle
             if (!string.IsNullOrEmpty(def.giveUpLabel))
                 Spawn(def.giveUpLabel, () => Finish(def.giveUpResult));
             ArrangeOptions();
+        }
+
+        static DecodeOption[] Shuffled(DecodeOption[] options)
+        {
+            var list = (DecodeOption[])options.Clone();
+            for (int i = list.Length - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+            return list;
         }
 
         // ── 버튼 배치 ─────────────────────────────
@@ -306,12 +320,13 @@ namespace LastTranslator.Puzzle
             t.name = "PairLabel";
             t.text = letter;
             t.fontSize = 40;
-            t.alignment = TextAlignmentOptions.Bottom;
+            // 문양 아래에 단다 (위에 달면 "들어온 말" 제목과 겹친다)
+            t.alignment = TextAlignmentOptions.Top;
             var rt = t.rectTransform;
-            rt.anchorMin = new Vector2(0, 1);
-            rt.anchorMax = new Vector2(1, 1);
-            rt.pivot = new Vector2(0.5f, 0);
-            rt.anchoredPosition = new Vector2(0, 8);
+            rt.anchorMin = new Vector2(0, 0);
+            rt.anchorMax = new Vector2(1, 0);
+            rt.pivot = new Vector2(0.5f, 1);
+            rt.anchoredPosition = new Vector2(0, -4);
             rt.sizeDelta = new Vector2(0, 50);
             t.gameObject.SetActive(false);
             return t;

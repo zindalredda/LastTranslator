@@ -20,6 +20,7 @@ namespace LastTranslator.Game
     /// 선택지에 "timeout: 10" 태그가 붙어 있으면 그 선택지는 숨기고 10초 뒤에 자동으로 고른다 (2장 협상).
     /// 이야기는 시작 화면(MenuController)에서 새로 시작하거나 불러올 때 시작된다.
     /// 자동 저장(슬롯 0): 선택지, 퍼즐, 입력창이 나올 때와 타이틀로 나갈 때, 게임을 끌 때.
+    /// 무한 해독(StartEndless): 이야기 없이 EndlessPuzzles가 지은 해독 퍼즐을 이어서 낸다. 저장하지 않는다.
     /// </summary>
     public sealed class GameController : MonoBehaviour
     {
@@ -39,8 +40,19 @@ namespace LastTranslator.Game
         float _autoHoldUntil;
         Coroutine _countdown;
 
+        // 무한 해독
+        bool _endless;
+        int _streak;
+        string _endlessAnswer;
+        System.Random _rng;
+        HudView _hud;
+        EgoBandPresenter _ego;
+
         /// <summary>이야기가 진행 중인가 (시작 화면이 아님).</summary>
         public bool InGame { get; private set; }
+
+        /// <summary>무한 해독 중인가. 도감은 이때 노트와 지금 울림이 같은지 알려 주지 않는다.</summary>
+        public bool InEndless => InGame && _endless;
 
         void Start()
         {
@@ -62,11 +74,13 @@ namespace LastTranslator.Game
             runner.FxRequested += screenFx.HandleFx;
             runner.TitleRequested += _ => _titlePending = true;
             runner.StoryEnded += OnEnded;
-            puzzle.Completed += runner.CompletePuzzle;
-            puzzle.LexiconRequested += u => { if (menus != null) menus.OpenLexiconOverPuzzle(u, puzzle.ShownA); };
+            puzzle.Completed += r => { if (_endless) OnEndlessResult(r); else runner.CompletePuzzle(r); };
+            puzzle.LexiconRequested += u => { if (menus != null) menus.OpenLexiconOverPuzzle(u, puzzle.ShownA, blind: _endless); };
             runner.WordsLearned += n => { if (menus != null) menus.Toast($"공명어 도감에 새 어휘 {n}개가 기록되었다."); };
             puzzle.Learned += n => { if (menus != null) menus.Toast($"공명어 도감에 새 어휘 {n}개가 기록되었다."); };
             advanceButton.onClick.AddListener(Advance);
+            _hud = FindAnyObjectByType<HudView>(FindObjectsInactive.Include);
+            _ego = FindAnyObjectByType<EgoBandPresenter>(FindObjectsInactive.Include);
 
             ResetView();
         }
@@ -89,11 +103,11 @@ namespace LastTranslator.Game
             return InGame;
         }
 
-        public bool SaveGame(int slot) => InGame && !_ended && SaveSystem.Save(runner, slot);
+        public bool SaveGame(int slot) => InGame && !_ended && !_endless && SaveSystem.Save(runner, slot);
 
         public void AutoSave()
         {
-            if (InGame && !_ended) SaveSystem.Save(runner, SaveSystem.AutoSlot);
+            if (InGame && !_ended && !_endless) SaveSystem.Save(runner, SaveSystem.AutoSlot);
         }
 
         /// <summary>타이틀로 나갈 때. 화면을 비우고 진행을 멈춘다.</summary>
@@ -122,6 +136,7 @@ namespace LastTranslator.Game
             dialogue.Show("", "");
             _ended = false;
             _titlePending = false;
+            SetEndless(false);
         }
 
         void Update()
@@ -136,7 +151,7 @@ namespace LastTranslator.Game
 
         void TryAutoAdvance()
         {
-            if (!GameSettings.AutoAdvance || _ended || dialogue.IsTyping) return;
+            if (!GameSettings.AutoAdvance || _ended || _endless || dialogue.IsTyping) return;
             if (choices.IsOpen || puzzle.IsOpen || nameInput.IsOpen) return;
             if (dialogue.ShownCompletelyAt < 0 || Time.unscaledTime < _autoHoldUntil) return;
             if (Time.unscaledTime - dialogue.ShownCompletelyAt >= GameSettings.AutoDelay(dialogue.Length))
@@ -145,7 +160,7 @@ namespace LastTranslator.Game
 
         void Advance()
         {
-            if (!InGame || (menus != null && menus.IsOpen)) return;
+            if (!InGame || (menus != null && menus.IsOpen) || _endless) return;
             if (_ended)
             {
                 // 엔딩 뒤 한 번 더 누르면 시작 화면으로
@@ -171,30 +186,7 @@ namespace LastTranslator.Game
                 _autoHoldUntil = Time.unscaledTime + 3.2f; // 제목 카드가 사라질 때까지 자동 진행을 쉰다
                 return;
             }
-            dialogue.Show(People.Nameplate(ResolveSpeaker(speaker)), Erode(text));
-        }
-
-        /// <summary>
-        /// 자아 잠식 (피그마 컨셉 "자아 잠식" 화면): 사람의 글에 문양의 점과 끊긴 획이 스며든다.
-        /// 위험 구간이면 줄마다 한두 군데, 흔들림이면 가끔 한 군데. 같은 줄은 늘 같은 자리에 스민다.
-        /// </summary>
-        string Erode(string text)
-        {
-            if (string.IsNullOrEmpty(text) || text.IndexOf('<') >= 0) return text;
-            var band = EgoBandPresenter.EffectiveBand(runner.Variables.State);
-            if (band == EgoBand.Stable) return text;
-            var spaces = new List<int>();
-            for (int i = 1; i < text.Length - 1; i++)
-                if (text[i] == ' ') spaces.Add(i);
-            if (spaces.Count == 0) return text;
-            var rnd = new System.Random(text.GetHashCode());
-            int marks = band == EgoBand.Danger ? 1 + (spaces.Count > 6 ? 1 : 0) : (rnd.NextDouble() < 0.3 ? 1 : 0);
-            var picks = new SortedSet<int>();
-            while (picks.Count < Mathf.Min(marks, spaces.Count)) picks.Add(spaces[rnd.Next(spaces.Count)]);
-            var sb = new System.Text.StringBuilder(text);
-            foreach (int at in picks.Reverse())
-                sb.Insert(at, rnd.NextDouble() < 0.5 ? " <color=#3FD1C4B0>·</color>" : " <color=#3FD1C4B0><size=80%>⌒</size></color>");
-            return sb.ToString();
+            dialogue.Show(People.Nameplate(ResolveSpeaker(speaker)), text);
         }
 
         void OnChoices(List<Ink.Runtime.Choice> list)
@@ -279,6 +271,66 @@ namespace LastTranslator.Game
             SaveSystem.Save(runner, SaveSystem.AutoSlot, ended: true);
             dialogue.Show("", "— 끝 —");
             _ended = true;
+        }
+
+        // ── 무한 해독 ─────────────────────────────
+
+        public void StartEndless()
+        {
+            ResetView();
+            InGame = true;
+            SetEndless(true);
+            _streak = 0;
+            _rng = new System.Random();
+            if (sound != null)
+            {
+                sound.BeginStory();
+                sound.OnScene("resonance_room");
+            }
+            screenFx.SetScene("resonance_room");
+            NextEndless();
+        }
+
+        void SetEndless(bool on)
+        {
+            _endless = on;
+            // 게이지와 자아 띠는 이야기의 것이라 무한 해독에서는 숨긴다
+            if (_hud != null) _hud.gameObject.SetActive(!on);
+            if (_ego != null) _ego.gameObject.SetActive(!on);
+        }
+
+        void NextEndless()
+        {
+            int best = Mathf.Max(MetaProgress.EndlessBest, _streak);
+            string status = $"연속 해독 <color=#E8C15A>{_streak}</color>   ·   최고 {best}\n" +
+                            "<size=85%><color=#C9CED4>도감은 노트가 지금 울림과 같은지 알려 주지 않는다. 한 번 틀리면 끝난다.</color></size>";
+            var def = EndlessPuzzles.Make(_streak, _rng, status, out _endlessAnswer);
+            dialogue.Show("", "");
+            puzzle.Show(def);
+        }
+
+        void OnEndlessResult(string result)
+        {
+            if (result == "solved")
+            {
+                _streak++;
+                NextEndless();
+                return;
+            }
+            bool record = MetaProgress.RecordEndless(_streak);
+            string head = result == EndlessPuzzles.Quit ? "해독을 멈췄다." : "울림이 끊겼다.";
+            dialogue.Show("", $"{head} 들어온 말은 \"{_endlessAnswer}\"였다.\n" +
+                              $"연속 해독 {_streak}" + (record ? "  <color=#E8C15A>새 최고 기록</color>" : $"   ·   최고 {MetaProgress.EndlessBest}"));
+            dialogue.CompleteTyping();
+            choices.Show(new List<string> { "다시 해독한다", "시작 화면으로" }, k =>
+            {
+                if (k == 0) StartEndless();
+                else
+                {
+                    StopGame();
+                    menus.ShowTitle();
+                }
+            });
         }
 
         /// <summary>자아 구간에 따라 해원의 이름표에서 "나"가 지워진다 (그래픽 초안 4번).</summary>

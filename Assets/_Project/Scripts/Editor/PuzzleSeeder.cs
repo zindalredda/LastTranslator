@@ -123,7 +123,22 @@ namespace LastTranslator.EditorTools
                 }));
 
             AssetDatabase.SaveAssets();
-            Debug.Log("2장 퍼즐 3개를 만들었습니다: " + Folder);
+            // 퍼즐 6b. 정우의 울림 #002 (7호실에 들렀을 때만): [끝남] + 여기 + 다가옴 + 결: 아픔
+            // 붉은 결은 아직 못 읽는다. 맞히면 "partial"이라 핵과 자리만 도감에 남는다(결은 3장 p07b에서).
+            var u06b = U(new[] { CoreGlyph.End }, Place.Here);
+            u06b.Flow = Flow.Approach;
+            u06b.Tone = Tone.Pain;
+            Save(Make("p06b", PuzzleKind.Decode, u06b, chapter: 2,
+                prompt: "정우의 울림. 붉은 떨림은 아직 읽을 수 없다. 핵, 자리, 흐름만 읽는다.",
+                hint: "코러스가 보낸 말과 견줘 본다. 테두리가 다르다.",
+                options: new[]
+                {
+                    O("끝이 여기로 다가온다", "partial"),
+                    O("끝이 모두에게 다가온다", "wrong", "테두리가 닫혀 있다. 테두리 없음이 \"모두\", 닫힌 원은 \"여기\"다."),
+                    O("끝이 여기에서 퍼져 간다", "wrong", "곡선이 안으로 휜다. 퍼짐이 아니라 다가옴이다."),
+                }));
+
+            Debug.Log("2장 퍼즐 4개를 만들었습니다: " + Folder);
         }
 
         /// <summary>
@@ -198,7 +213,34 @@ namespace LastTranslator.EditorTools
                 }));
 
             AssetDatabase.SaveAssets();
-            Debug.Log("3장 퍼즐 9개를 만들었습니다: " + Folder);
+            // 퍼즐 7b. 미해독 울림 #002 (2장에 7호실에 들렀을 때만): 이번엔 붉은 결까지
+            var u07b = U(new[] { CoreGlyph.End }, Place.Here);
+            u07b.Flow = Flow.Approach;
+            u07b.Tone = Tone.Pain;
+            Save(Make("p07b", PuzzleKind.Decode, u07b, chapter: 3,
+                prompt: "미해독 울림 #002. 노트 6 여백: 붉은 떨림 = 아픔.",
+                options: new[]
+                {
+                    O("여기가 끝나 간다. 아프다.", "solved"),
+                    O("모두가 끝나 간다. 아프다.", "wrong", "테두리가 닫혀 있다. 모두가 아니라 여기다."),
+                    O("여기가 끝나 가기를 바란다.", "wrong", "결을 잘못 읽었다. 푸른 떨림이 바람, 붉은 떨림은 아픔이다."),
+                }));
+
+            // 퍼즐 7c. 미해독 울림 #001 (1장에 정우의 손을 지켜봤을 때만): [있음] 중심으로만 읽는다. 겹침의 다른 뜻은 4장 p10
+            var u07c = U(new[] { CoreGlyph.Exist, CoreGlyph.Gather }, Place.Here);
+            u07c.Flow = Flow.Approach;
+            u07c.Intensity = 1;
+            u07c.Tone = Tone.Cloudy;
+            Save(Make("p07c", PuzzleKind.Decode, u07c, chapter: 3,
+                prompt: "미해독 울림 #001. 두 핵이 한 원 안에 겹쳐 있다. 우선 [있음]을 중심에 두고 읽는다.\n노트 6 여백: 회색 느린 떨림 = 짐작.",
+                options: new[]
+                {
+                    O("여기에 하나가 더 오는 것 같다", "solved"),
+                    O("여기에 하나가 더 온다", "wrong", "결을 놓쳤다. 회색으로 옅어졌다 짙어지는 떨림은 짐작이다."),
+                    O("여기에서 하나가 떠나는 것 같다", "wrong", "곡선이 안으로 휜다. 떠남이 아니라 다가옴이다."),
+                }));
+
+            Debug.Log("3장 퍼즐 11개를 만들었습니다: " + Folder);
         }
 
         /// <summary>
@@ -252,7 +294,49 @@ namespace LastTranslator.EditorTools
             Save(p12);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("4장 퍼즐 3개를 만들었습니다: " + Folder);
+            // 퍼즐 11a. 기억의 입구: A [앎] + 여기 + 돌아옴 / B [줌] + 곁 + 다가옴
+            var a11 = U(new[] { CoreGlyph.Know }, Place.Here);
+            a11.Flow = Flow.Return;
+            var b11 = U(new[] { CoreGlyph.Give }, Place.Near);
+            b11.Flow = Flow.Approach;
+            Save(Pair(Make("p11a", PuzzleKind.Decode, a11, chapter: 4,
+                prompt: "에코가 울림 두 개를 잇달아 보낸다. 앎에 '돌아옴'이 붙으면 무엇이 되는지 생각한다.",
+                options: new[]
+                {
+                    O("A 여기가 기억한다 · B 곁에 준다", "solved"),
+                    O("A 여기가 알게 될 것이다 · B 곁에 준다", "wrong", "A의 곡선은 끝이 말려 있다. 돌아옴, 이미 일어난 일이다."),
+                    O("A 여기가 기억한다 · B 곁이 준다", "wrong", "B의 테두리는 위가 열린 원, 곁이다. 곁은 주는 쪽이 아니라 받는 쪽이다."),
+                }), b11));
+
+            // 퍼즐 11b. 기억 4: [생겨남] + [고요] 겹침, 모두, 머무름 → 아무것도 새로 생기지 않는다
+            var u11b = U(new[] { CoreGlyph.Arise, CoreGlyph.Silence }, Place.All);
+            u11b.Flow = Flow.Stay;
+            Save(Make("p11b", PuzzleKind.Decode, u11b, chapter: 4,
+                prompt: "기억 4. 큰 빛이 같은 노래만 되풀이한다. 그 위로 깔리는 울림.",
+                hint: "반투명한 받침은 3장 노트 4에서 봤다.",
+                options: new[]
+                {
+                    O("모두에게 지금 새로 생기는 것이 없다", "solved"),
+                    O("모두에게 지금 새것이 생긴다", "wrong", "받침을 놓쳤다. [고요]가 겹친 핵은 그 일이 비어 있다는 뜻이다."),
+                    O("여기에 지금 새로 생기는 것이 없다", "wrong", "테두리가 없다. 여기가 아니라 모두다."),
+                }));
+
+            // 퍼즐 11c. 왜 왔는가: A [채움] + 모두 + 머무름 / B [구함] + [다름] 겹침, 저기, 다가옴
+            var a11c = U(new[] { CoreGlyph.Fill }, Place.All);
+            a11c.Flow = Flow.Stay;
+            var b11c = U(new[] { CoreGlyph.Seek, CoreGlyph.Different }, Place.There);
+            b11c.Flow = Flow.Approach;
+            Save(Pair(Make("p11c", PuzzleKind.Decode, a11c, chapter: 4,
+                prompt: "빛 무리 쪽에서 울림 두 개가 나란히 온다. 저들이 왜 왔는지에 대한 대답이다.",
+                hint: "[채움]은 먹는 것이기도 하고 배고픔이기도 하다.",
+                options: new[]
+                {
+                    O("A 모두가 지금 주린다 · B 다름을 구해 저기로 간다", "solved"),
+                    O("A 모두가 지금 주린다 · B 다름을 구해 여기로 온다", "wrong", "B의 테두리는 점선 원, 저기다. 저들 쪽에서 보면 우리가 저기다."),
+                    O("A 여기가 지금 주린다 · B 다름을 구해 저기로 간다", "wrong", "A에는 테두리가 없다. 여기가 아니라 모두다."),
+                }), b11c));
+
+            Debug.Log("4장 퍼즐 6개를 만들었습니다: " + Folder);
         }
 
         /// <summary>
@@ -272,7 +356,7 @@ namespace LastTranslator.EditorTools
                 options: new[]
                 {
                     O("여기가 곁을 구한다", "partial"),                                   // 흐름과 결을 버림
-                    O("여기가 곁이 되고 싶어 한다. 이것을 무엇이라 부르는가?", "correct"),
+                    O("여기가 곁에 오래 있기를 구한다. 이걸 뭐라고 부르는가?", "correct"),
                     O("곁이 여기로 온다", "missed"),                                     // 흐름 반대
                 }));
 
@@ -291,7 +375,21 @@ namespace LastTranslator.EditorTools
             Save(p14);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("5장 퍼즐 2개를 만들었습니다: " + Folder);
+            // 퍼즐 13b. 코러스의 공식 메시지: [끝남] + [고요] 겹침, 모두, 다가옴, 세기 3, 결: 바람
+            var u13b = U(new[] { CoreGlyph.End, CoreGlyph.Silence }, Place.All);
+            u13b.Flow = Flow.Approach;
+            u13b.Intensity = 3;
+            u13b.Tone = Tone.Wish;
+            Save(Make("p13b", PuzzleKind.Decode, u13b, chapter: 5,
+                prompt: "생중계 직전. 첫 협상 날과 같은 [끝남]인데, 받침과 결이 다르다. 옮기기 전에 먼저 읽는다.",
+                options: new[]
+                {
+                    O("모두에게 끝이 오지 않기를 바란다", "solved"),
+                    O("모두에게 끝이 다가오기를 바란다", "wrong", "받침을 놓쳤다. [고요]가 겹친 [끝남]은 끝이 비어 있다는 뜻이다."),
+                    O("모두에게 끝이 오지 않는 것 같다", "wrong", "결을 잘못 읽었다. 푸른 떨림은 짐작이 아니라 바람이다."),
+                }));
+
+            Debug.Log("5장 퍼즐 3개를 만들었습니다: " + Folder);
         }
 
         static Utterance U(CoreGlyph[] cores, Place place) =>
