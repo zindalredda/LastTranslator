@@ -80,6 +80,34 @@ namespace LastTranslator.EditorTools
             Log(report, path);
         }
 
+        /// <summary>
+        /// 웹 빌드: Builds/Web. GitHub Pages는 .gz에 압축 헤더를 붙여 주지 않으므로
+        /// 브라우저에서 직접 푸는 방식(decompression fallback)으로 만든다.
+        /// </summary>
+        [MenuItem("Last Translator/Build/Build Web")]
+        public static void BuildWeb()
+        {
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
+            {
+                Debug.LogError("[BuildSetup] Web Build Support 모듈이 없습니다. Unity Hub → 설치 → 모듈 추가에서 Web Build Support를 설치하세요.");
+                return;
+            }
+            Apply();
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.template = "PROJECT:FullWindow"; // Assets/WebGLTemplates/FullWindow: 브라우저 창을 꽉 채운다
+            string path = Path.Combine("Builds", "Web");
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { GameScene },
+                locationPathName = path,
+                target = BuildTarget.WebGL,
+                options = BuildOptions.None,
+            });
+            Log(report, path);
+        }
+
         static void Log(BuildReport report, string path)
         {
             var s = report.summary;

@@ -125,6 +125,14 @@ namespace LastTranslator.Game
             if (paused) AutoSave();
         }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // 브라우저는 탭을 닫을 때 OnApplicationQuit이 오지 않는다. 탭을 떠나거나 창이 포커스를 잃을 때 저장.
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused) AutoSave();
+        }
+#endif
+
         void ResetView()
         {
             People.ResetRun();

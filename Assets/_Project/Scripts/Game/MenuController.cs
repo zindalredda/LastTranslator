@@ -71,6 +71,9 @@ namespace LastTranslator.Game
             titleLoad.onClick.AddListener(() => OpenSlots(SlotListView.Mode.Load, ShowTitle));
             titleSettings.onClick.AddListener(() => OpenSettings(ShowTitle, fromTitle: true));
             titleQuit.onClick.AddListener(Quit);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            titleQuit.gameObject.SetActive(false); // 브라우저에서는 게임이 스스로 닫히지 않는다
+#endif
             titleEndings.onClick.AddListener(() => { HideAll(); endings.Show(ShowTitle); });
             titleLexicon.onClick.AddListener(() => { HideAll(); lexicon.Show(ShowTitle); });
             if (titlePeople != null) titlePeople.onClick.AddListener(() => { HideAll(); people.Show(ShowTitle); });
