@@ -29,8 +29,11 @@ namespace LastTranslator.UI
         public float ShownCompletelyAt { get; private set; } = -1f;
         public int Length => bodyText.text?.Length ?? 0;
 
+        int _lineNo; // 연출이 끝나기 전에 다음 줄로 넘어갔는지
+
         public void Show(string speaker, string text)
         {
+            _lineNo++;
             bool narration = string.IsNullOrEmpty(speaker);
             if (narration && portrait != null) portrait.Hide();
             speakerPanel.SetActive(!narration);
@@ -74,6 +77,48 @@ namespace LastTranslator.UI
             float padding = -textRt.offsetMax.x + textRt.offsetMin.x; // 양옆 여백
             float need = speakerText.GetPreferredValues(speakerText.text).x + padding + 8f;
             rt.sizeDelta = new Vector2(Mathf.Max(_speakerMinWidth, need), rt.sizeDelta.y);
+        }
+
+        /// <summary># fx: nameplate_flicker_*: 이름표가 잠깐 끊겼다 돌아온다.</summary>
+        public void FlickerName(int times) => StartCoroutine(Flicker(times));
+
+        IEnumerator Flicker(int times)
+        {
+            for (int i = 0; i < times; i++)
+            {
+                speakerText.alpha = 0.12f;
+                yield return new WaitForSeconds(0.09f);
+                speakerText.alpha = 1f;
+                yield return new WaitForSeconds(0.16f);
+            }
+        }
+
+        /// <summary># fx: text_sharpen: 글자가 한순간 유난히 또렷해진다.</summary>
+        public void Sharpen() => StartCoroutine(SharpenRun());
+
+        IEnumerator SharpenRun()
+        {
+            int line = _lineNo;
+            var color = bodyText.color;
+            var style = bodyText.fontStyle;
+            bodyText.color = Color.white;
+            bodyText.fontStyle = style | FontStyles.Bold;
+            yield return new WaitForSeconds(0.5f);
+            for (float t = 0; t < 0.8f && line == _lineNo; t += Time.deltaTime)
+            {
+                bodyText.color = Color.Lerp(Color.white, color, t / 0.8f);
+                yield return null;
+            }
+            if (line != _lineNo) yield break;
+            bodyText.color = color;
+            bodyText.fontStyle = style;
+        }
+
+        /// <summary># fx: underline_untranslatable: 옮길 수 없는 낱말에 빨간 밑줄.</summary>
+        public void Underline(string word)
+        {
+            if (string.IsNullOrEmpty(word) || bodyText.text == null || !bodyText.text.Contains(word)) return;
+            bodyText.text = bodyText.text.Replace(word, "<u><color=#E0564B>" + word + "</color></u>");
         }
 
         public void CompleteTyping()

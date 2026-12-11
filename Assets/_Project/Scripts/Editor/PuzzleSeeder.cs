@@ -148,7 +148,16 @@ namespace LastTranslator.EditorTools
             };
             Save(p06c);
 
-            Debug.Log("2장 퍼즐 5개를 만들었습니다: " + Folder);
+            // 퍼즐 5r. 빛의 박자 (리듬, 처음): [빛] + 곁, 세 번 짧게. 맞힐 때까지 다시. 게이지는 바뀌지 않는다
+            var p05r = Make("p05r", PuzzleKind.Rhythm, U(new[] { CoreGlyph.Light }, Place.Near), chapter: 2,
+                prompt: "창밖 빛이 깜빡인 박자를 테두리에 그대로 울려 본다.\n테두리를 누를 때마다 리듬이 바뀌고, 소리로 들려준다.",
+                hint: "빛은 길지 않았다. 짧게, 몇 번이었더라.");
+            p05r.rhythmNear = 3;
+            p05r.rhythmSolved = "빛과 같은 박자다. 짧게, 세 번.";
+            p05r.rhythmWrong = "빛의 박자와 다르다. 빛은 짧게 깜빡였다.";
+            Save(p05r);
+
+            Debug.Log("2장 퍼즐 6개를 만들었습니다: " + Folder);
         }
 
         /// <summary>
@@ -399,7 +408,17 @@ namespace LastTranslator.EditorTools
             };
             Save(p11e);
 
-            Debug.Log("4장 퍼즐 8개를 만들었습니다: " + Folder);
+            // 퍼즐 10r. 아빠의 불 (리듬): [빛] + 여기, 두 번 길게. 어린 딸로 대답했을 때만. 게이지는 바뀌지 않는다
+            var p10r = Make("p10r", PuzzleKind.Rhythm, U(new[] { CoreGlyph.Light }, Place.Here), chapter: 4,
+                prompt: "아빠가 말한 \"여기 있다\"를 노트북 불빛으로 따라 해 본다.",
+                hint: "아빠: \"두 번 길게는… 여기 있다는 거야.\"");
+            p10r.rhythmHere = 2;
+            p10r.rhythmSolved = "두 번, 길게. 화면 속 아빠가 고개를 끄덕인다.";
+            p10r.rhythmExample = "여기 있다 (두 번 길게)";
+            p10r.rhythmWrong = "아빠의 불과 박자가 다르다.";
+            Save(p10r);
+
+            Debug.Log("4장 퍼즐 9개를 만들었습니다: " + Folder);
         }
 
         /// <summary>
@@ -433,6 +452,10 @@ namespace LastTranslator.EditorTools
             var p14 = Make("p14", PuzzleKind.Rhythm, u14, chapter: 5,
                 prompt: "하나의 울림에는 자리가 하나. 곁을 붙이면 튕겨 나간다.\n두 테두리에 각각 리듬을 주고, 함께 울린다.",
                 hint: "아빠: \"세 번이면 괜찮다는 거야. 두 번 길게는 여기 있다는 거고.\"");
+            p14.rhythmHere = 2;
+            p14.rhythmNear = 3;
+            p14.rhythmSolved = "두 테두리가 엇갈려 맞물린다. 다르지만, 곁에 있음.";
+            p14.rhythmExample = "다르지만, 곁에 있음.";
             p14.giveUpLabel = "그만둔다 (내 말로 전한다)";
             p14.giveUpResult = "gave_up";
             Save(p14);

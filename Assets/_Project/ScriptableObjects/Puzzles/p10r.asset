@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 518300f7ff7cd8e4188388a49b7c4443, type: 3}
+  m_Name: p10r
+  m_EditorClassIdentifier: Assembly-CSharp::LastTranslator.Puzzle.PuzzleDefinition
+  id: p10r
+  chapter: 4
+  utterance:
+    Cores: 05000000i
+    Places: 00000000i
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  paired: 0
+  utteranceB:
+    Cores: 
+    Places: 
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  kind: 2
+  prompt: "\uC544\uBE60\uAC00 \uB9D0\uD55C \"\uC5EC\uAE30 \uC788\uB2E4\"\uB97C \uB178\uD2B8\uBD81 \uBD88\uBE5B\uC73C\uB85C \uB530\uB77C \uD574 \uBCF8\uB2E4."
+  hint: "\uC544\uBE60: \"\uB450 \uBC88 \uAE38\uAC8C\uB294\u2026 \uC5EC\uAE30 \uC788\uB2E4\uB294 \uAC70\uC57C.\""
+  options: []
+  availableCores: 
+  freeForm: 0
+  lexiconCoach: 0
+  giveUpLabel: 
+  giveUpResult: 
+  rhythmHere: 2
+  rhythmNear: -1
+  rhythmSolved: "\uB450 \uBC88, \uAE38\uAC8C. \uD654\uBA74 \uC18D \uC544\uBE60\uAC00 \uACE0\uAC1C\uB97C \uB044\uB355\uC778\uB2E4."
+  rhythmExample: "\uC5EC\uAE30 \uC788\uB2E4 (\uB450 \uBC88 \uAE38\uAC8C)"
+  rhythmWrong: "\uC544\uBE60\uC758 \uBD88\uACFC \uBC15\uC790\uAC00 \uB2E4\uB974\uB2E4."

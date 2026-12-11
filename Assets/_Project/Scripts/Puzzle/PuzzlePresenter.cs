@@ -54,7 +54,6 @@ namespace LastTranslator.Puzzle
 
         // 리듬 퍼즐
         static readonly string[] Rhythms = { "없음", "한 번", "두 번 길게", "세 번 짧게" };
-        const int RhythmHere = 2, RhythmNear = 3;
         int _rhythmHere, _rhythmNear, _rhythmFails;
 
         // A·B 퍼즐: 두 번째 문양은 첫 문양을 복제해 만든다 (씬 다시 만들 필요 없음)
@@ -103,7 +102,7 @@ namespace LastTranslator.Puzzle
             titleText.text = (endless ? "무한 해독" : KindLabel(def.kind)) +
                              (Debug.isDebugBuild ? $"  ·  <color=#6B757F>{def.id}</color>" : "");
             if (headingLeft != null)
-                headingLeft.text = def.kind == PuzzleKind.Compose ? "보낼 울림" : def.kind == PuzzleKind.Rhythm ? "두 테두리" : "들어온 말";
+                headingLeft.text = def.kind == PuzzleKind.Compose ? "보낼 울림" : def.kind == PuzzleKind.Rhythm ? (def.TwoRings ? "두 테두리" : "테두리") : "들어온 말";
             if (headingRight != null)
                 headingRight.text = def.kind == PuzzleKind.Compose ? "어떤 조각을 고를까?" : def.kind == PuzzleKind.Rhythm ? "어떤 리듬으로 울릴까?" : "어떻게 옮길까?";
             AudioDirector.Play("puzzle_open", 0.8f);
@@ -157,8 +156,10 @@ namespace LastTranslator.Puzzle
                     _rhythmHere = _rhythmNear = _rhythmFails = 0;
                     sendButton.gameObject.SetActive(true);
                     Button here = null, near = null;
-                    here = Spawn("", () => { _rhythmHere = (_rhythmHere + 1) % Rhythms.Length; RhythmLabels(here, near); PreviewRhythm(_rhythmHere, false); });
-                    near = Spawn("", () => { _rhythmNear = (_rhythmNear + 1) % Rhythms.Length; RhythmLabels(here, near); PreviewRhythm(_rhythmNear, true); });
+                    if (def.rhythmHere >= 0)
+                        here = Spawn("", () => { _rhythmHere = (_rhythmHere + 1) % Rhythms.Length; RhythmLabels(here, near); PreviewRhythm(_rhythmHere, false); });
+                    if (def.rhythmNear >= 0)
+                        near = Spawn("", () => { _rhythmNear = (_rhythmNear + 1) % Rhythms.Length; RhythmLabels(here, near); PreviewRhythm(_rhythmNear, true); });
                     RhythmLabels(here, near);
                     ShowRhythmGlyph(false);
                     break;
@@ -446,21 +447,22 @@ namespace LastTranslator.Puzzle
 
         void RhythmLabels(Button here, Button near)
         {
-            here.GetComponentInChildren<TMP_Text>().text = $"여기(닫힌 원): {Rhythms[_rhythmHere]}";
-            near.GetComponentInChildren<TMP_Text>().text = $"곁(열린 원): {Rhythms[_rhythmNear]}";
+            if (here != null) here.GetComponentInChildren<TMP_Text>().text = $"여기(닫힌 원): {Rhythms[_rhythmHere]}";
+            if (near != null) near.GetComponentInChildren<TMP_Text>().text = $"곁(열린 원): {Rhythms[_rhythmNear]}";
             feedbackText.text = "";
         }
 
-        /// <summary>리듬 퍼즐 문양: 맞추기 전에는 자리 "여기" 하나, 맞추면 [어울림] (여기와 곁이 맞물림).</summary>
+        /// <summary>리듬 퍼즐 문양. 테두리가 둘이면 맞추기 전에는 자리 "여기" 하나, 맞추면 [어울림] (여기와 곁이 맞물림).</summary>
         void ShowRhythmGlyph(bool harmony)
         {
+            bool two = _def.TwoRings;
             var u = new Utterance
             {
                 Cores = new List<CoreGlyph>(_def.utterance.Cores),
-                Places = harmony ? new List<Place>(_def.utterance.Places) : new List<Place> { Place.Here },
+                Places = harmony || !two ? new List<Place>(_def.utterance.Places) : new List<Place> { Place.Here },
                 Tone = _def.utterance.Tone,
             };
-            utteranceText.text = harmony ? "" : "두 테두리에 리듬을 준다";
+            utteranceText.text = harmony ? "" : two ? "두 테두리에 리듬을 준다" : "테두리에 리듬을 준다";
             _shown = u;
             if (glyphView == null) return;
             glyphView.gameObject.SetActive(true);
@@ -561,20 +563,30 @@ namespace LastTranslator.Puzzle
 
         void SendRhythm()
         {
-            if (_rhythmHere == RhythmHere && _rhythmNear == RhythmNear)
+            bool hereOk = _def.rhythmHere < 0 || _rhythmHere == _def.rhythmHere;
+            bool nearOk = _def.rhythmNear < 0 || _rhythmNear == _def.rhythmNear;
+            if (hereOk && nearOk)
             {
                 ShowRhythmGlyph(true);
-                if (AudioDirector.Instance != null) AudioDirector.Instance.PlayRhythmTogether(_rhythmHere, _rhythmNear);
-                Learn(_def.utterance, "다르지만, 곁에 있음.");
-                feedbackText.text = "<color=#6FA8FF>두 테두리가 엇갈려 맞물린다. 다르지만, 곁에 있음.</color>";
+                if (AudioDirector.Instance != null)
+                {
+                    if (_def.TwoRings) AudioDirector.Instance.PlayRhythmTogether(_rhythmHere, _rhythmNear);
+                    else if (_def.rhythmNear >= 0) AudioDirector.Instance.PlayRhythm(_rhythmNear, true);
+                    else AudioDirector.Instance.PlayRhythm(_rhythmHere, false);
+                }
+                if (!string.IsNullOrEmpty(_def.rhythmExample)) Learn(_def.utterance, _def.rhythmExample);
+                feedbackText.text = $"<color=#6FA8FF>{_def.rhythmSolved}</color>";
                 StartCoroutine(FinishLater("solved", 2.2f));
                 return;
             }
             _rhythmFails++;
             AudioDirector.Play("puzzle_wrong");
-            feedbackText.text = _rhythmHere == RhythmHere || _rhythmNear == RhythmNear
-                ? "<color=#E8C15A>한쪽 테두리만 울린다. 다른 쪽이 튕겨 나간다.</color>"
-                : "<color=#E0564B>두 테두리가 부딪쳐 튕겨 나간다.</color>";
+            if (!_def.TwoRings)
+                feedbackText.text = $"<color=#E0564B>{(string.IsNullOrEmpty(_def.rhythmWrong) ? "박자가 맞지 않는다." : _def.rhythmWrong)}</color>";
+            else
+                feedbackText.text = hereOk || nearOk
+                    ? "<color=#E8C15A>한쪽 테두리만 울린다. 다른 쪽이 튕겨 나간다.</color>"
+                    : "<color=#E0564B>두 테두리가 부딪쳐 튕겨 나간다.</color>";
             if (_rhythmFails % 3 == 0 && !string.IsNullOrEmpty(_def.hint))
                 feedbackText.text += "\n<color=#8A949E>" + _def.hint + "</color>";
         }
@@ -623,6 +635,6 @@ namespace LastTranslator.Puzzle
         }
 
         static string KindLabel(PuzzleKind k) =>
-            k == PuzzleKind.Decode ? "울림 해독" : k == PuzzleKind.Compose ? "울림 조립" : "등대 리듬";
+            k == PuzzleKind.Decode ? "울림 해독" : k == PuzzleKind.Compose ? "울림 조립" : "불빛 리듬";
     }
 }

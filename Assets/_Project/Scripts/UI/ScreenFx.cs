@@ -11,7 +11,7 @@ namespace LastTranslator.UI
     /// 배경 그림은 Art/Backgrounds/bg_장면id.png (Tools/ArtGen/gen_backgrounds.py로 생성).
     /// 그림이 없는 장면은 표의 임시 색으로 칠한다.
     /// </summary>
-    public sealed class ScreenFx : MonoBehaviour
+    public sealed partial class ScreenFx : MonoBehaviour
     {
         [SerializeField] Image background;
         [SerializeField] TMP_Text locationLabel;
@@ -61,6 +61,7 @@ namespace LastTranslator.UI
 
         public void SetScene(string id)
         {
+            ClearFx(); // 앞 장면의 연출은 장면과 함께 사라진다
             foreach (var s in Scenes)
             {
                 if (s.id != id) continue;
@@ -96,7 +97,9 @@ namespace LastTranslator.UI
                 case "connect_start": StartCoroutine(Flash(new Color(0.247f, 0.820f, 0.769f), 0.6f, GameSettings.ReduceMotion ? 0.35f : 1f)); break;
                 case "intensity4_shake":
                 case "intensity4_shake_private": StartCoroutine(Shake(0.8f, GameSettings.ReduceMotion ? 3f : 12f)); break;
-                default: Debug.Log($"[ScreenFx] 연출 (아직 없음): {id}"); break;
+                default:
+                    if (!TryEffect(id)) Debug.Log($"[ScreenFx] 연출 (아직 없음): {id}");
+                    break;
             }
         }
 

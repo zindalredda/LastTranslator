@@ -165,6 +165,7 @@ namespace LastTranslator.Game
             puzzle.Hide();
             nameInput.Hide();
             dialogue.Show("", "");
+            screenFx.ClearFx();
             _ended = false;
             _titlePending = false;
             SetEndless(false);

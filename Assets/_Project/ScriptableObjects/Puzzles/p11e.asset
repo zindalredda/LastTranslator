@@ -36,3 +36,8 @@ MonoBehaviour:
   lexiconCoach: 0
   giveUpLabel: 
   giveUpResult: 
+  rhythmHere: -1
+  rhythmNear: -1
+  rhythmSolved: 
+  rhythmExample: 
+  rhythmWrong: 

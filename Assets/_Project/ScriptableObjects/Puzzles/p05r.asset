@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 518300f7ff7cd8e4188388a49b7c4443, type: 3}
+  m_Name: p05r
+  m_EditorClassIdentifier: Assembly-CSharp::LastTranslator.Puzzle.PuzzleDefinition
+  id: p05r
+  chapter: 2
+  utterance:
+    Cores: 05000000i
+    Places: 01000000i
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  paired: 0
+  utteranceB:
+    Cores: 
+    Places: 
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  kind: 2
+  prompt: "\uCC3D\uBC16 \uBE5B\uC774 \uAE5C\uBE61\uC778 \uBC15\uC790\uB97C \uD14C\uB450\uB9AC\uC5D0 \uADF8\uB300\uB85C \uC6B8\uB824 \uBCF8\uB2E4.\n\uD14C\uB450\uB9AC\uB97C \uB204\uB97C \uB54C\uB9C8\uB2E4 \uB9AC\uB4EC\uC774 \uBC14\uB00C\uACE0, \uC18C\uB9AC\uB85C \uB4E4\uB824\uC900\uB2E4."
+  hint: "\uBE5B\uC740 \uAE38\uC9C0 \uC54A\uC558\uB2E4. \uC9E7\uAC8C, \uBA87 \uBC88\uC774\uC5C8\uB354\uB77C."
+  options: []
+  availableCores: 
+  freeForm: 0
+  lexiconCoach: 0
+  giveUpLabel: 
+  giveUpResult: 
+  rhythmHere: -1
+  rhythmNear: 3
+  rhythmSolved: "\uBE5B\uACFC \uAC19\uC740 \uBC15\uC790\uB2E4. \uC9E7\uAC8C, \uC138 \uBC88."
+  rhythmExample: 
+  rhythmWrong: "\uBE5B\uC758 \uBC15\uC790\uC640 \uB2E4\uB974\uB2E4. \uBE5B\uC740 \uC9E7\uAC8C \uAE5C\uBE61\uC600\uB2E4."

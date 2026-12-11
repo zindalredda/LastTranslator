@@ -36,3 +36,8 @@ MonoBehaviour:
   lexiconCoach: 0
   giveUpLabel: "\uC544\uC9C1\uC740 \uBCF4\uB0B4\uC9C0 \uC54A\uB294\uB2E4"
   giveUpResult: gave_up
+  rhythmHere: -1
+  rhythmNear: -1
+  rhythmSolved: 
+  rhythmExample: 
+  rhythmWrong: 

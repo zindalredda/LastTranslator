@@ -436,6 +436,8 @@ namespace LastTranslator.EditorTools
             Set(screenFx, "titleCard", title);
             Set(screenFx, "shakeTarget", stage);
             SetArray(screenFx, "backgrounds", backgrounds);
+            SetArray(screenFx, "fxSprites", fxSprites.Where(s => s.name.StartsWith("fx_")).ToArray());
+            Set(screenFx, "dialogue", dialogue);
             Set(ego, "runner", runner);
             Set(ego, "edgeGlow", egoGlow);
             Set(ego, "edgeMarks", egoMarks);

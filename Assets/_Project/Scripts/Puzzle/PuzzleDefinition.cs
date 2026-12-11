@@ -46,13 +46,27 @@ namespace LastTranslator.Puzzle
         [Tooltip("이 글자가 있으면 그만두기 버튼이 생긴다. 누르면 giveUpResult를 돌려준다.")]
         public string giveUpLabel = "";
         public string giveUpResult = "";
+
+        [Header("리듬 퍼즐")]
+        [Tooltip("닫힌 원(여기) 테두리의 정답 리듬: 0 없음, 1 한 번, 2 두 번 길게, 3 세 번 짧게. -1이면 이 테두리는 없다")]
+        public int rhythmHere = -1;
+        [Tooltip("열린 원(곁) 테두리의 정답 리듬. -1이면 이 테두리는 없다")]
+        public int rhythmNear = -1;
+        [Tooltip("맞췄을 때 나오는 한 줄")]
+        public string rhythmSolved = "";
+        [Tooltip("맞히면 도감에 남길 예문 (비우면 도감에 적지 않음)")]
+        public string rhythmExample = "";
+        [Tooltip("틀렸을 때 나오는 한 줄 (비우면 기본 문구)")]
+        public string rhythmWrong = "";
+
+        public bool TwoRings => rhythmHere >= 0 && rhythmNear >= 0;
     }
 
     public enum PuzzleKind
     {
         Decode,   // 울림을 보고 번역 선택지를 고름 (1~3장)
         Compose,  // 핵 조각을 끌어다 울림을 만듦 (4장 외로움, 5장 [어울림])
-        Rhythm,   // 5장 등대 리듬
+        Rhythm,   // 불빛 리듬 (2장 p05r, 4장 p10r, 5장 p14)
     }
 
     [Serializable]

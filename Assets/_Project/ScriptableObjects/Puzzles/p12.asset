@@ -36,3 +36,8 @@ MonoBehaviour:
   lexiconCoach: 0
   giveUpLabel: "\uBAA8\uB974\uACA0\uB2E4"
   giveUpResult: unknown
+  rhythmHere: -1
+  rhythmNear: -1
+  rhythmSolved: 
+  rhythmExample: 
+  rhythmWrong: 
