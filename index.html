@@ -41,7 +41,8 @@
     script.onload = function () {
       createUnityInstance(canvas, config, function (p) {
         document.querySelector("#fill").style.width = (100 * p) + "%";
-      }).then(function () {
+      }).then(function (instance) {
+        window.unityInstance = instance; // 개발자 도구에서 SendMessage로 연출을 시험할 때
         document.querySelector("#loading").remove();
       }).catch(function (message) {
         // 휴대폰 앱 안 브라우저 등이 넣는 스크립트의 오류는 내용 없이 "Script error."로만 온다.
