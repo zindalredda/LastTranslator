@@ -207,7 +207,7 @@ namespace LastTranslator.Story
                 case "title": TitleRequested?.Invoke(value); break;
                 case "puzzle": puzzleId = value; break;
                 case "input": inputId = value; break;
-                case "ending": MetaProgress.RecordEnding(value); break;
+                case "ending": MetaProgress.RecordEnding(value); MetaProgress.RecordRun(value, Variables.State); break;
                 case "meet": People.Meet(value); break;
             }
         }

@@ -18,6 +18,7 @@ namespace LastTranslator.UI
         [SerializeField] float charsPerSecond = 45f;
         [SerializeField] Color lineColor = new Color(0.929f, 0.902f, 0.839f);      // 종이색 #EDE6D6
         [SerializeField] Color narrationColor = new Color(0.541f, 0.580f, 0.620f); // 기지 회색 #8A949E
+        [SerializeField] PortraitView portrait; // 선택. 지문이면 감춘다
         [SerializeField] TMP_FontAsset narrationFont; // 지문은 해원의 기록처럼 명조로 (없으면 대사와 같은 글꼴에 기울임)
 
         TMP_FontAsset _lineFont;
@@ -31,6 +32,7 @@ namespace LastTranslator.UI
         public void Show(string speaker, string text)
         {
             bool narration = string.IsNullOrEmpty(speaker);
+            if (narration && portrait != null) portrait.Hide();
             speakerPanel.SetActive(!narration);
             speakerText.text = speaker;
             FitSpeakerPanel(narration);
@@ -53,6 +55,12 @@ namespace LastTranslator.UI
                 return;
             }
             _typing = StartCoroutine(Type());
+        }
+
+        /// <summary>대사 줄의 초상. Show 다음에 부른다. id가 비면 감춘다.</summary>
+        public void ShowPortrait(string id)
+        {
+            if (portrait != null) portrait.Show(id);
         }
 
         float _speakerMinWidth = -1f;

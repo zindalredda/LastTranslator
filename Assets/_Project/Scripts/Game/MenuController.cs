@@ -42,6 +42,7 @@ namespace LastTranslator.Game
         [SerializeField] Button pauseTitle;
         [SerializeField] Button pauseLexicon;
         [SerializeField] Button pausePeople;
+        [SerializeField] Button pauseBacklog;   // 대사 기록
 
         [Header("공용")]
         [SerializeField] SlotListView slots;
@@ -50,6 +51,7 @@ namespace LastTranslator.Game
         [SerializeField] LexiconView lexicon;
         [SerializeField] PeopleView people;
         [SerializeField] ArchiveView archive;
+        [SerializeField] BacklogView backlog;
         [SerializeField] TMP_Text toast;
 
         Coroutine _toast;
@@ -60,7 +62,7 @@ namespace LastTranslator.Game
         /// <summary>메뉴 화면이 하나라도 열려 있으면 이야기 진행 입력을 막는다.</summary>
         public bool IsOpen => titlePanel.activeSelf || pausePanel.activeSelf || slots.IsOpen || settings.IsOpen
                               || endings.IsOpen || lexicon.IsOpen || (people != null && people.IsOpen)
-                              || (archive != null && archive.IsOpen);
+                              || (archive != null && archive.IsOpen) || (backlog != null && backlog.IsOpen);
 
         void Awake()
         {
@@ -89,6 +91,7 @@ namespace LastTranslator.Game
             pauseSettings.onClick.AddListener(() => OpenSettings(ShowPause));
             if (pausePeople != null) pausePeople.onClick.AddListener(() => { HideAll(); Time.timeScale = 0f; people.Show(ShowPause); });
             if (pauseLexicon != null) pauseLexicon.onClick.AddListener(() => { HideAll(); Time.timeScale = 0f; lexicon.Show(ShowPause); });
+            if (pauseBacklog != null) pauseBacklog.onClick.AddListener(() => { HideAll(); Time.timeScale = 0f; backlog.Show(ShowPause); });
             pauseTitle.onClick.AddListener(() =>
             {
                 game.AutoSave();
@@ -114,12 +117,15 @@ namespace LastTranslator.Game
                 _lexiconClosedFrame = Time.frameCount;
                 return;
             }
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.scroll.ReadValue().y > 0f && OpenBacklogFromGame()) return;
             if (!kb.escapeKey.wasPressedThisFrame) return;
 
             if (settings.IsOpen) settings.Back();
             else if (endings.IsOpen) endings.Back();
             else if (people != null && people.IsOpen) people.Back();
             else if (archive != null && archive.IsOpen) archive.Back();
+            else if (backlog != null && backlog.IsOpen) backlog.Back();
             else if (lexicon.IsOpen) lexicon.Back();
             else if (slots.IsOpen) slots.Back();
             else if (pausePanel.activeSelf) Resume();
@@ -213,6 +219,15 @@ namespace LastTranslator.Game
                 Toast("모든 엔딩을 보았습니다. 설정 자료집이 열렸습니다.");
         }
 
+        /// <summary>이야기 중에 대사 기록을 연다 (휠 위로, 대사 창의 "기록"). 닫으면 이야기로 돌아간다.</summary>
+        public bool OpenBacklogFromGame()
+        {
+            if (backlog == null || IsOpen || !game.InGame || !game.CanOpenBacklog) return false;
+            Time.timeScale = 0f;
+            backlog.Show(Resume);
+            return true;
+        }
+
         void ShowPause()
         {
             HideAll();
@@ -236,6 +251,7 @@ namespace LastTranslator.Game
             lexicon.Hide();
             if (people != null) people.Hide();
             if (archive != null) archive.Hide();
+            if (backlog != null) backlog.Hide();
         }
 
         void OpenArchive()

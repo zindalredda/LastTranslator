@@ -41,6 +41,7 @@ namespace LastTranslator.EditorTools
         const string PuzzleFolder = "Assets/_Project/ScriptableObjects/Puzzles";
         const string GlyphArt = "Assets/_Project/Art/Glyphs";
         const string BackgroundArt = "Assets/_Project/Art/Backgrounds";
+        const string CharacterArt = "Assets/_Project/Art/Characters";
         const string FxArt = "Assets/_Project/Art/Fx";
         const string GlyphLibraryPath = "Assets/_Project/ScriptableObjects/GlyphLibrary.asset";
         const string SoundLibraryPath = "Assets/_Project/ScriptableObjects/SoundLibrary.asset";
@@ -173,6 +174,17 @@ namespace LastTranslator.EditorTools
             hudText.textWrappingMode = TextWrappingModes.NoWrap;
             Place(hudText.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-64, -30), new Vector2(1000, 120), new Vector2(1, 1));
             var hud = hudText.gameObject.AddComponent<HudView>();
+            // 숨은 판정 알림: 게이지 아래 오른쪽, 청록 괘선 + 종이색 한 줄 (피그마 "05" MemoryNote)
+            var memRt = new GameObject("MemoryNote", typeof(RectTransform), typeof(CanvasGroup)).GetComponent<RectTransform>();
+            memRt.SetParent(canvas, false);
+            Place(memRt, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-64, -92), new Vector2(900, 36), new Vector2(1, 1));
+            memRt.GetComponent<CanvasGroup>().blocksRaycasts = false;
+            var memText = Text("Label", memRt, 21, Paper, TextAlignmentOptions.MidlineRight);
+            memText.textWrappingMode = TextWrappingModes.NoWrap;
+            Stretch(memText.rectTransform, Vector2.zero, new Vector2(0, 0));
+            var memNote = memRt.gameObject.AddComponent<MemoryNote>();
+            Set(memNote, "label", memText);
+            Set(memNote, "group", memRt.GetComponent<CanvasGroup>());
 
             // 대사 창
             // 화면 아래를 가로로 다 덮는 기록지: 심해색 바탕에 위쪽 괘선 한 줄
@@ -204,6 +216,32 @@ namespace LastTranslator.EditorTools
             indicator.text = "▼";
             Place(indicator.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-30, 20), new Vector2(60, 40), new Vector2(1, 0));
             var dialogue = box.gameObject.AddComponent<DialogueView>();
+            // 인물 초상: 대사 창 위 변에 아래가 닿게, 왼쪽에 서서 가슴 위까지 올라온다 (피그마 "05 인물 초상 · 대화 배치 초안")
+            var portraitImg = new GameObject("Portrait", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            portraitImg.transform.SetParent(box.transform, false);
+            portraitImg.transform.SetAsFirstSibling();
+            Place(portraitImg.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(64, 0), new Vector2(300, 340), new Vector2(0, 0));
+            portraitImg.preserveAspect = true;
+            var portraitView = portraitImg.gameObject.AddComponent<PortraitView>();
+            Set(portraitView, "image", portraitImg);
+            SetArray(portraitView, "portraits", LoadSprites(CharacterArt));
+            Set(dialogue, "portrait", portraitView);
+            // 대사 창 도구: 오른쪽 위 회색 글자 버튼 "기록 · 건너뛰기" (피그마 "05" 초안)
+            Button ToolButton(string name, string label, float x, float width, out TextMeshProUGUI text)
+            {
+                var hit = Panel(name, box.transform, new Color(0, 0, 0, 0));
+                Place(hit.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(x, -18), new Vector2(width, 44), new Vector2(1, 1));
+                var b = hit.gameObject.AddComponent<Button>();
+                b.transition = Selectable.Transition.None;
+                hit.gameObject.AddComponent<ButtonSound>();
+                text = Text("Label", hit.transform, 21, Gray, TextAlignmentOptions.MidlineRight);
+                text.text = label;
+                text.textWrappingMode = TextWrappingModes.NoWrap;
+                Stretch(text.rectTransform);
+                return b;
+            }
+            var skipButton = ToolButton("SkipButton", "건너뛰기 ▶▶", -40, 190, out var skipLabel);
+            var logButton = ToolButton("LogButton", "기록", -250, 80, out _);
 
             // 선택지
             var choiceRoot = new GameObject("Choices", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
@@ -361,10 +399,14 @@ namespace LastTranslator.EditorTools
             var sound = soundGo.AddComponent<AudioDirector>();
             Set(sound, "library", soundLibrary);
             Set(controller, "sound", sound);
+            Set(controller, "skipButton", skipButton);
+            Set(controller, "skipLabel", skipLabel);
+            Set(controller, "logButton", logButton);
 
             // 참조 연결
             Set(runner, "compiledInk", ink);
             Set(hud, "runner", runner);
+            Set(memNote, "runner", runner);
             Set(hud, "gaugeText", hudText);
             Set(dialogue, "speakerPanel", speakerPanel.gameObject);
             Set(dialogue, "speakerText", speakerText);
@@ -531,11 +573,12 @@ namespace LastTranslator.EditorTools
             Place(pHead.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 260), new Vector2(600, 70));
             var pauseCol = new GameObject("Buttons", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
             pauseCol.SetParent(pause.transform, false);
-            Place(pauseCol, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -70), new Vector2(460, 532));
+            Place(pauseCol, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -100), new Vector2(460, 608));
             Layout(pauseCol.GetComponent<VerticalLayoutGroup>(), 12, TextAnchor.MiddleCenter);
             var pResume = MakeButton("Resume", pauseCol, "계속하기", 28, 64);
             var pSave = MakeButton("Save", pauseCol, "저장하기", 28, 64);
             var pLoad = MakeButton("Load", pauseCol, "불러오기", 28, 64);
+            var pBacklog = MakeButton("Backlog", pauseCol, "대사 기록", 28, 64);
             var pLexicon = MakeButton("Lexicon", pauseCol, "공명어 도감", 28, 64);
             var pPeople = MakeButton("People", pauseCol, "인물 기록", 28, 64);
             var pSettings = MakeButton("Settings", pauseCol, "설정", 28, 64);
@@ -682,6 +725,41 @@ namespace LastTranslator.EditorTools
             Set(archiveView, "body", aBody);
             Set(archiveView, "backButton", aBack);
 
+            // 대사 기록: 가운데 한 장, 맨 아래가 가장 최근 (휠·드래그로 거슬러 올라간다)
+            var blPanel = Dim("BacklogPanel", menuRoot);
+            var blHead = Text("Heading", blPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
+            blHead.richText = true;
+            blHead.text = "대사 기록  <size=55%><color=#8A949E>휠을 위로 굴려 거슬러 올라간다 · 맨 아래에서 더 내리면 돌아간다</color></size>";
+            Place(blHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-640, -60), new Vector2(1280, 70), new Vector2(0, 1));
+            var blPage = Panel("Page", blPanel.transform, new Color(PanelC.r, PanelC.g, PanelC.b, 0.85f));
+            Rough(blPage);
+            Place(blPage.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(1280, 760), new Vector2(0.5f, 1));
+            var blViewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D), typeof(Image)).GetComponent<RectTransform>();
+            blViewport.SetParent(blPage.transform, false);
+            Stretch(blViewport, new Vector2(48, 30), new Vector2(-48, -30));
+            blViewport.GetComponent<Image>().color = new Color(0, 0, 0, 0);
+            var blBody = Text("Body", blViewport, 27, Paper, TextAlignmentOptions.TopLeft);
+            blBody.richText = true;
+            blBody.lineSpacing = 8;
+            blBody.rectTransform.anchorMin = new Vector2(0, 1);
+            blBody.rectTransform.anchorMax = new Vector2(1, 1);
+            blBody.rectTransform.pivot = new Vector2(0.5f, 1);
+            blBody.rectTransform.anchoredPosition = Vector2.zero;
+            blBody.rectTransform.sizeDelta = Vector2.zero;
+            blBody.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var blScroll = blPage.gameObject.AddComponent<ScrollRect>();
+            blScroll.viewport = blViewport;
+            blScroll.content = blBody.rectTransform;
+            blScroll.horizontal = false;
+            blScroll.movementType = ScrollRect.MovementType.Clamped;
+            blScroll.scrollSensitivity = 40;
+            var blBack = MakeButton("Back", blPanel.transform, "돌아가기 (Esc)", 26, 64);
+            Place((RectTransform)blBack.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(640, 60), new Vector2(300, 64), new Vector2(1, 0));
+            var backlogView = blPanel.gameObject.AddComponent<BacklogView>();
+            Set(backlogView, "scroll", blScroll);
+            Set(backlogView, "body", blBody);
+            Set(backlogView, "backButton", blBack);
+
             // 공명어 도감: 왼쪽 탭과 칸 / 오른쪽 문양과 뜻
             var lexPanel = Dim("LexiconPanel", menuRoot);
             lexPanel.color = Navy; // 퍼즐 위에 열리므로 뒤가 비치지 않게
@@ -802,6 +880,8 @@ namespace LastTranslator.EditorTools
             Set(menus, "endings", endingsView);
             Set(menus, "titlePeople", tPeople);
             Set(menus, "pausePeople", pPeople);
+            Set(menus, "pauseBacklog", pBacklog);
+            Set(menus, "backlog", backlogView);
             Set(menus, "people", peopleView);
             Set(menus, "titleArchive", tArchive);
             Set(menus, "titleEndless", tEndless);

@@ -13,12 +13,13 @@ namespace LastTranslator.EditorTools
         const string Glyphs = "Assets/_Project/Art/Glyphs/";
         const string Backgrounds = "Assets/_Project/Art/Backgrounds/";
         const string Fx = "Assets/_Project/Art/Fx/";
+        const string Characters = "Assets/_Project/Art/Characters/";
 
         void OnPreprocessTexture()
         {
             bool glyph = assetPath.StartsWith(Glyphs);
             bool bg = assetPath.StartsWith(Backgrounds);
-            bool fx = assetPath.StartsWith(Fx);
+            bool fx = assetPath.StartsWith(Fx) || assetPath.StartsWith(Characters); // 초상도 투명 오버레이
             if (!glyph && !bg && !fx) return;
             glyph |= fx; // 투명 오버레이: 알파는 문양처럼, 크기와 압축은 배경처럼
 

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 518300f7ff7cd8e4188388a49b7c4443, type: 3}
+  m_Name: p13c
+  m_EditorClassIdentifier: Assembly-CSharp::LastTranslator.Puzzle.PuzzleDefinition
+  id: p13c
+  chapter: 5
+  utterance:
+    Cores: 1500000009000000i
+    Places: 01000000i
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  paired: 0
+  utteranceB:
+    Cores: 
+    Places: 
+    Flow: 0
+    Intensity: 0
+    Tone: 0
+  kind: 1
+  prompt: "\uB2E4\uB978 \uCC44\uB85C, \uACC1\uC5D0 \uB2FF\uB294\uB2E4"
+  hint: 
+  options: []
+  availableCores: 1400000015000000090000000400000000000000080000001700000010000000i
+  freeForm: 0
+  lexiconCoach: 0
+  giveUpLabel: "\uC544\uC9C1\uC740 \uBCF4\uB0B4\uC9C0 \uC54A\uB294\uB2E4"
+  giveUpResult: gave_up

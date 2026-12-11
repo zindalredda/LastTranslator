@@ -8,6 +8,7 @@ using LastTranslator.Save;
 using LastTranslator.Sound;
 using LastTranslator.Story;
 using LastTranslator.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -34,6 +35,14 @@ namespace LastTranslator.Game
         [SerializeField] PuzzleDefinition[] puzzles;
         [SerializeField] MenuController menus;
         [SerializeField] AudioDirector sound;  // 선택
+        [Header("대사 창 도구 (선택)")]
+        [SerializeField] Button skipButton;    // 건너뛰기: 읽은 문장만, 처음 보는 문장·선택지·퍼즐에서 멈춘다
+        [SerializeField] TMP_Text skipLabel;
+        [SerializeField] Button logButton;     // 대사 기록 (휠이 없는 터치 기기용)
+
+        bool _skip;
+        bool _lineWasRead;
+        float _skipNext;
 
         bool _titlePending;
         bool _ended;
@@ -54,8 +63,18 @@ namespace LastTranslator.Game
         /// <summary>무한 해독 중인가. 도감은 이때 노트와 지금 울림이 같은지 알려 주지 않는다.</summary>
         public bool InEndless => InGame && _endless;
 
+        /// <summary>휠로 대사 기록을 열어도 되는가. 퍼즐·이름 입력·무한 해독 중에는 휠을 그쪽이 쓴다.</summary>
+        public bool CanOpenBacklog => !_endless && !puzzle.IsOpen && !nameInput.IsOpen;
+
         void Start()
         {
+            if (skipButton != null) skipButton.onClick.AddListener(() =>
+            {
+                if (!_skip && !_lineWasRead) { menus.Toast("처음 보는 문장은 건너뛰지 않는다"); return; }
+                SetSkip(!_skip);
+            });
+            if (logButton != null) logButton.onClick.AddListener(() => menus.OpenBacklogFromGame());
+            SetSkip(false);
             runner.LineShown += OnLine;
             runner.ChoicesShown += OnChoices;
             runner.PuzzleRequested += OnPuzzle;
@@ -108,6 +127,7 @@ namespace LastTranslator.Game
         public void AutoSave()
         {
             if (InGame && !_ended && !_endless) SaveSystem.Save(runner, SaveSystem.AutoSlot);
+            MetaProgress.Flush();
         }
 
         /// <summary>타이틀로 나갈 때. 화면을 비우고 진행을 멈춘다.</summary>
@@ -136,7 +156,10 @@ namespace LastTranslator.Game
         void ResetView()
         {
             People.ResetRun();
+            Backlog.Clear();
             HudView.Quiet();
+            SetSkip(false);
+            _lineWasRead = false;
             StopCountdown();
             choices.Hide();
             puzzle.Hide();
@@ -151,10 +174,37 @@ namespace LastTranslator.Game
         {
             if (!InGame || (menus != null && menus.IsOpen)) return;
             var kb = Keyboard.current;
+            TrySkip(kb);
             TryAutoAdvance();
             if (nameInput.IsOpen || nameInput.ClosedFrame == Time.frameCount) return; // 입력 중의 Space·Enter는 글자 입력용
             if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame))
                 Advance();
+        }
+
+        void SetSkip(bool on)
+        {
+            _skip = on;
+            if (skipLabel != null)
+            {
+                skipLabel.text = on ? "건너뛰는 중 ▶▶" : "건너뛰기 ▶▶";
+                skipLabel.color = on ? new Color(0.247f, 0.82f, 0.769f) : new Color(0.541f, 0.58f, 0.62f);
+            }
+        }
+
+        /// <summary>건너뛰기 버튼이 켜졌거나 Ctrl을 누르고 있으면, 읽은 문장을 빠르게 넘긴다.</summary>
+        void TrySkip(Keyboard kb)
+        {
+            bool ctrl = kb != null && (kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed);
+            if (!_skip && !ctrl) return;
+            if (_ended || _endless || choices.IsOpen || puzzle.IsOpen || nameInput.IsOpen || !_lineWasRead)
+            {
+                if (_skip) SetSkip(false); // 멈출 자리에 오면 버튼도 꺼진다
+                return;
+            }
+            if (Time.unscaledTime < _skipNext) return;
+            _skipNext = Time.unscaledTime + 0.05f;
+            if (dialogue.IsTyping) dialogue.CompleteTyping();
+            runner.Advance();
         }
 
         void TryAutoAdvance()
@@ -194,7 +244,13 @@ namespace LastTranslator.Game
                 _autoHoldUntil = Time.unscaledTime + 3.2f; // 제목 카드가 사라질 때까지 자동 진행을 쉰다
                 return;
             }
-            dialogue.Show(People.Nameplate(ResolveSpeaker(speaker)), text);
+            int line = MetaProgress.LineHash(speaker, text);
+            _lineWasRead = MetaProgress.IsRead(line);
+            MetaProgress.MarkRead(line);
+            string shown = ResolveSpeaker(speaker); // "여기"로 흔들리는 건 무작위라 한 번만 정한다
+            dialogue.Show(People.Nameplate(shown), text);
+            dialogue.ShowPortrait(People.PortraitOf(speaker));
+            Backlog.AddLine(shown, text);
         }
 
         void OnChoices(List<Ink.Runtime.Choice> list)
@@ -219,6 +275,7 @@ namespace LastTranslator.Game
             choices.Show(visible.Select(i => list[i].text.Trim()).ToList(), k =>
             {
                 StopCountdown();
+                Backlog.AddChoice(list[visible[k]].text.Trim());
                 runner.Choose(visible[k]);
             });
             if (timeoutIndex >= 0) _countdown = StartCoroutine(Countdown(seconds * GameSettings.TimerScale, timeoutIndex));

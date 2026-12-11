@@ -36,6 +36,9 @@ namespace LastTranslator.UI
         /// <summary>새로 시작하거나 불러올 때: 값이 한꺼번에 바뀌어도 깜빡이지 않는다.</summary>
         public static void Quiet() => _quietUntil = Time.unscaledTime + 0.3f;
 
+        /// <summary>새로 시작·불러오기 직후라 값 변화를 알리지 않는 동안.</summary>
+        public static bool IsQuiet => Time.unscaledTime < _quietUntil;
+
         void Start()
         {
             _baseScale = gaugeText.transform.localScale;

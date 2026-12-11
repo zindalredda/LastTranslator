@@ -29,6 +29,8 @@ namespace LastTranslator.UI
             ("helipad", "부표 기지 · 헬기장", "#16293B"),
             ("corridor", "부표 기지 · 복도", "#142434"),
             ("briefing_room", "부표 기지 · 회의실", "#1A2430"),
+            ("briefing_room_3", "부표 기지 · 회의실", "#1A2430"), // 3장: 화면 속 바벨 신뢰도 41.7%
+            ("briefing_room_4", "부표 기지 · 회의실", "#1A2430"), // 4장: 바벨 재가동 대기
             ("ward_7", "의료동 7호실", "#1D2A2E"),
             ("resonance_room", "공명실", "#0B1A2B"),
             ("quarters", "해원의 숙소", "#1B1E26"),

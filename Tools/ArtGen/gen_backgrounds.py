@@ -531,7 +531,8 @@ def corridor():
     return e + vignette()
 
 
-def briefing_room():
+def briefing_room(screen="BABEL · CONFIDENCE 3.2%", screen_color=GRAY):
+    """회의실. 대형 화면의 바벨 신뢰도는 장마다 대사와 맞춘다 (1장 3.2% · 3장 41.7% · 4장 재가동 대기)."""
     e = []
     e += panel_wall(0, 0, W, 720, base="#141D27", seam="#0A1017", hi="#22303D", every=260, seed=91, lit=(960, "#9FC4E0", 0.10))
     e += floor_persp(720, 960, color="#0B1118", line="#18222D", rows=8, cols=12, op=0.45)
@@ -549,7 +550,7 @@ def briefing_room():
         pts.append(f"{x},{y:.1f}")
     e.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{TEAL}" stroke-width="10" opacity="0.35" filter="url(#glowS)"/>')
     e.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{TEAL}" stroke-width="3" opacity="0.95"/>')
-    e.append(f'<text x="490" y="150" font-family="Consolas, monospace" font-size="20" fill="{GRAY}">BABEL · CONFIDENCE 3.2%</text>')
+    e.append(f'<text x="490" y="150" font-family="Consolas, monospace" font-size="20" fill="{screen_color}">{screen}</text>')
     e.append(f'<text x="1430" y="548" text-anchor="end" font-family="Consolas, monospace" font-size="16" fill="{TEAL}" opacity="0.5">LIVE FEED 02 · CHORUS</text>')
     e += glass_streak(460, 110, 1000, 460, 0.04)
     # 긴 회의 테이블: 윗면에 화면 빛이 비친다
@@ -1472,6 +1473,8 @@ SCENES = {
     "helipad": helipad,
     "corridor": corridor,
     "briefing_room": briefing_room,
+    "briefing_room_3": lambda: briefing_room("BABEL · CONFIDENCE 41.7%"),
+    "briefing_room_4": lambda: briefing_room("BABEL · STANDBY · 52.6%"),
     "ward_7": ward_7,
     "resonance_room": lambda: resonance_room(False),
     "resonance_room_live": lambda: resonance_room(True),
@@ -1502,6 +1505,8 @@ FINISH = {
     "quarters_night": dict(floor=780, rays=(1500, 290), motes_region=(900, 140, 1760, 900), rays_strength=0.3),
     "corridor": dict(rays=(1180, 470), rays_strength=0.25, motes_region=(200, 100, 1500, 800)),
     "briefing_room": dict(floor=720, rays=(960, 340), rays_strength=0.22, motes_region=(400, 80, 1520, 720)),
+    "briefing_room_3": dict(floor=720, rays=(960, 340), rays_strength=0.22, motes_region=(400, 80, 1520, 720)),
+    "briefing_room_4": dict(floor=720, rays=(960, 340), rays_strength=0.22, motes_region=(400, 80, 1520, 720)),
     "deck": dict(floor=760, rays=(560, 430), rays_strength=0.4, motes_region=(200, 150, 1000, 700), reflect_strength=0.12),
     "helipad": dict(floor=702, rays=(1240, 450), rays_strength=0.35, reflect_strength=0.14),
     "sea_hanla": dict(rays=(1080, 300), rays_strength=0.35),

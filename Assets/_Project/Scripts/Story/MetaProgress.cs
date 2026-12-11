@@ -23,10 +23,21 @@ namespace LastTranslator.Story
             public List<string> coached = new List<string>();     // 도감 안내를 본 퍼즐 id
             public bool archiveAnnounced;                          // 설정 자료집이 열렸다고 알렸는가
             public int endlessBest;                                // 무한 해독 최고 연속 기록
+            public List<int> read = new List<int>();               // 읽은 대사 (LineHash). 건너뛰기용
+            public RunSummary lastRun = new RunSummary();           // 가장 최근에 끝낸 회차 (엔딩 기록의 실마리용)
         }
 
         /// <summary>100% 클리어: 엔딩 A~E를 모두 봤다. 설정 자료집이 열린다.</summary>
         public static readonly string[] AllEndings = { "A", "B", "C", "D", "E" };
+
+        /// <summary>끝낸 회차 하나의 마지막 값. 엔딩 기록 화면이 "E까지 무엇이 모자랐는지"를 보여 줄 때 쓴다.</summary>
+        [Serializable]
+        public sealed class RunSummary
+        {
+            public string ending = "";
+            public int resonance, ego, trust, distortion, refusal, father;
+            public bool heardThree;
+        }
 
         /// <summary>도감 한 칸. key는 Lexicon의 열쇠("core:Light", "tone:Pain" ...).</summary>
         [Serializable]
@@ -39,6 +50,39 @@ namespace LastTranslator.Story
         }
 
         static Data _data;
+        static HashSet<int> _read;
+        static bool _readDirty;
+
+        /// <summary>대사 한 줄의 열쇠. 화자와 글이 같으면 같은 줄로 본다 (FNV-1a, 실행마다 같은 값).</summary>
+        public static int LineHash(string speaker, string text)
+        {
+            unchecked
+            {
+                uint h = 2166136261;
+                foreach (char c in (speaker ?? "") + "\u0001" + (text ?? "")) { h ^= c; h *= 16777619; }
+                return (int)h;
+            }
+        }
+
+        static HashSet<int> ReadSet => _read ??= new HashSet<int>(D.read);
+
+        public static bool IsRead(int line) => ReadSet.Contains(line);
+
+        /// <summary>읽은 줄로 표시한다. 파일에는 Flush 때 한꺼번에 쓴다.</summary>
+        public static void MarkRead(int line)
+        {
+            if (!ReadSet.Add(line)) return;
+            D.read.Add(line);
+            _readDirty = true;
+        }
+
+        /// <summary>읽은 줄 표시를 파일에 남긴다 (자동 저장할 때).</summary>
+        public static void Flush()
+        {
+            if (!_readDirty) return;
+            _readDirty = false;
+            Save();
+        }
 
         public static string FilePath => Path.Combine(Application.persistentDataPath, "meta.json");
 
@@ -100,6 +144,21 @@ namespace LastTranslator.Story
             D.endingTicks.Add(DateTime.Now.Ticks);
             Save();
         }
+
+        /// <summary>엔딩에 닿은 회차의 마지막 값을 남긴다 (엔딩을 이미 봤어도 덮어쓴다).</summary>
+        public static void RecordRun(string ending, Core.GameState s)
+        {
+            if (string.IsNullOrEmpty(ending) || s == null) return;
+            D.lastRun = new RunSummary
+            {
+                ending = ending, resonance = s.Resonance, ego = s.Ego, trust = s.Trust,
+                distortion = s.DistortionCount, refusal = s.RefusalCount, father = s.FatherBond, heardThree = s.HeardThreeMeaning,
+            };
+            Save();
+        }
+
+        /// <summary>가장 최근에 끝낸 회차. 없으면 null.</summary>
+        public static RunSummary LastRun => D.lastRun == null || string.IsNullOrEmpty(D.lastRun.ending) ? null : D.lastRun;
 
         /// <summary>처음 본 시각. 모르면 null.</summary>
         public static DateTime? EndingSeenAt(string ending)

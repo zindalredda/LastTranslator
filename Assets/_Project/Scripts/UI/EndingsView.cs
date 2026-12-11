@@ -21,25 +21,31 @@ namespace LastTranslator.UI
         sealed class Info
         {
             public string Id, Title, Summary, Clue;
+            public string Hint; // 엔딩을 하나라도 본 뒤 못 본 엔딩에 더 붙이는 구체적인 실마리
         }
 
         static readonly Info[] Endings =
         {
             new Info { Id = "A", Title = "경계에 선 사람",
                 Summary = "코러스는 아주 느리게 꺼져 가고, 해원은 하루 30분씩 경계에 앉는다. 다 알지 못해도, 곁에 있을 수는 있다.",
-                Clue = "공명과 나, 어느 쪽도 놓지 않은 채 마지막 회담에 선다." },
+                Clue = "공명과 나, 어느 쪽도 놓지 않은 채 마지막 회담에 선다.",
+                Hint = "공명도 5 이상, 그리고 자기를 잃지 않은 채 마지막 선택에 닿으면 이 길이 열린다." },
             new Info { Id = "B", Title = "공명",
                 Summary = "해원은 '여기'가 되었다. 8호실 앞에서 지안이 이름을 불러도 대답이 없다.",
-                Clue = "코러스에게 아주 깊이 닿는다. 돌아올 이름이 없을 만큼." },
+                Clue = "코러스에게 아주 깊이 닿는다. 돌아올 이름이 없을 만큼.",
+                Hint = "공명도 12 이상. 혹은 자기가 무너졌을 때 아무도 해원의 이름을 불러 주지 않으면." },
             new Info { Id = "C", Title = "침묵",
                 Summary = "녹음 번호 213. 마지막 화자. 그 말을 아는 사람은 이제 해원 하나다.",
-                Clue = "어떤 말은 옮기지 않는 쪽을 고른다." },
+                Clue = "어떤 말은 옮기지 않는 쪽을 고른다.",
+                Hint = "번역을 세 번 거부하면 회담에서 밀려난다. 마지막 선택에서 침묵을 골라도 된다." },
             new Info { Id = "D", Title = "왜곡된 평화",
                 Summary = "평화가 왔고 해원은 인류의 첫 번역가가 되었다. 그 평화가 무엇 위에 서 있는지는 해원만 안다.",
-                Clue = "듣기 좋은 말로 옮긴 적이 있다면. 혹은 모두가 해원을 믿는다면." },
+                Clue = "듣기 좋은 말로 옮긴 적이 있다면. 혹은 모두가 해원을 믿는다면.",
+                Hint = "번역을 두 번 이상 바꿔 전했거나 신뢰가 7 이상이면 마지막 선택에 이 길이 생긴다." },
             new Info { Id = "E", Title = "새로운 말",
                 Summary = "다르지만, 곁에 있음. 코러스가 처음으로 화음을 낸다.",
-                Clue = "어느 쪽 말도 아닌, 아직 없는 말이 필요하다." },
+                Clue = "어느 쪽 말도 아닌, 아직 없는 말이 필요하다.",
+                Hint = "아버지의 불빛, 세 번 깜빡임의 뜻, 비틀지 않은 번역, 그리고 공명과 나 사이의 균형. 위의 '지난 회차'를 보라." },
         };
 
         readonly List<GameObject> _spawned = new List<GameObject>();
@@ -74,13 +80,24 @@ namespace LastTranslator.UI
             _spawned.Clear();
 
             int seen = 0;
+            bool replay = MetaProgress.IsReplay;
+            var last = MetaProgress.LastRun;
+            if (last != null && !MetaProgress.HasSeen("E"))
+            {
+                var lastCard = Instantiate(cardTemplate, container);
+                lastCard.gameObject.SetActive(true);
+                lastCard.GetComponentInChildren<TMP_Text>().text = LastRunText(last);
+                SetHeight(lastCard, 250);
+                _spawned.Add(lastCard.gameObject);
+            }
             foreach (var e in Endings)
             {
                 bool has = MetaProgress.HasSeen(e.Id);
                 if (has) seen++;
                 var card = Instantiate(cardTemplate, container);
                 card.gameObject.SetActive(true);
-                card.GetComponentInChildren<TMP_Text>().text = has ? Seen(e) : Unseen(e);
+                card.GetComponentInChildren<TMP_Text>().text = has ? Seen(e) : Unseen(e, replay);
+                if (!has && replay) SetHeight(card, 170);
                 var bg = card.GetComponent<Image>();
                 if (bg != null && !has) bg.color = new Color(bg.color.r, bg.color.g, bg.color.b, bg.color.a * 0.5f);
                 _spawned.Add(card.gameObject);
@@ -96,7 +113,31 @@ namespace LastTranslator.UI
             return $"<b>엔딩 {e.Id}. {e.Title}</b>{mark}{date}\n<size=85%><color=#C9CED4>{e.Summary}</color></size>";
         }
 
-        static string Unseen(Info e) =>
-            $"<color=#8A949E><b>엔딩 {e.Id}. ? ? ?</b></color>\n<size=85%><color=#6B757F>{e.Clue}</color></size>";
+        static string Unseen(Info e, bool replay) =>
+            $"<color=#8A949E><b>엔딩 {e.Id}. ? ? ?</b></color>\n<size=85%><color=#6B757F>{e.Clue}</color></size>" +
+            (replay ? $"\n<size=78%><color=#3FD1C4>실마리</color>  <color=#9AA3AB>{e.Hint}</color></size>" : "");
+
+        static void SetHeight(RectTransform card, float h)
+        {
+            var le = card.GetComponent<LayoutElement>();
+            if (le != null) le.preferredHeight = h;
+        }
+
+        /// <summary>지난 회차가 엔딩 E(새로운 말)의 조건에 얼마나 닿았는지. 자아 숫자는 숨기고 됐는지만 보인다.</summary>
+        static string LastRunText(MetaProgress.RunSummary r)
+        {
+            string Row(bool ok, string text) =>
+                $"<color=#{(ok ? "3FD1C4" : "E0564B")}>{(ok ? "○" : "×")}</color>  <color=#{(ok ? "C9CED4" : "EDE6D6")}>{text}</color>";
+            var sb = new System.Text.StringBuilder();
+            sb.Append($"<b>지난 회차</b>  <size=75%><color=#8A949E>엔딩 {r.ending}에 닿았다 · 엔딩 E까지</color></size>\n<size=78%>");
+            sb.Append(Row(r.resonance >= 8, $"코러스와 충분히 공명한다  (공명도 {r.resonance} / 8)")).Append("<space=2em>");
+            sb.Append(Row(r.ego >= 10, "자기 이름을 잃지 않는다")).Append('\n');
+            sb.Append(Row(r.trust >= 1, $"사람들의 신뢰를 조금이라도 남긴다  (신뢰 {r.trust})")).Append("<space=2em>");
+            sb.Append(Row(r.distortion <= 1, $"번역을 바꿔 전한 건 한 번까지  ({r.distortion}번)")).Append('\n');
+            sb.Append(Row(r.father >= 3, $"아버지의 불빛에 답한다  ({r.father} / 3)")).Append("<space=2em>");
+            sb.Append(Row(r.heardThree, "세 번 깜빡임의 뜻을 듣는다"));
+            sb.Append("</size>");
+            return sb.ToString();
+        }
     }
 }

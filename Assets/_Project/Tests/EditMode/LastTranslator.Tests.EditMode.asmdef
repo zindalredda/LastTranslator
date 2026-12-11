@@ -3,6 +3,7 @@
     "rootNamespace": "LastTranslator.Tests",
     "references": [
         "LastTranslator.Core",
+        "Ink-Libraries",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

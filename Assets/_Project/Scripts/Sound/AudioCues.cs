@@ -30,6 +30,8 @@ namespace LastTranslator.Sound
             { "quarters_bath", ("amb_station", "") },
             { "ward_7", ("amb_station", "bgm_memory") },
             { "briefing_room", ("amb_station", "bgm_tension") },
+            { "briefing_room_3", ("amb_station", "bgm_tension") },
+            { "briefing_room_4", ("amb_station", "bgm_tension") },
             { "dohyun_office", ("amb_station", "bgm_tension") },
             // 공명
             { "resonance_room", ("amb_resonance", "bgm_resonance") },

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using LastTranslator.Core.Glyphs;
 using LastTranslator.Sound;
 using TMPro;
@@ -91,6 +92,8 @@ namespace LastTranslator.Puzzle
         public void Show(PuzzleDefinition def)
         {
             _def = def;
+            _coreStep = false;
+            SendLabel("보내기");
             gameObject.SetActive(true);
             Clear();
             _selected.Clear();
@@ -130,37 +133,8 @@ namespace LastTranslator.Puzzle
                 case PuzzleKind.Decode:
                     utteranceText.text = Game.Platform.Keys(ReadGuide);
                     sendButton.gameObject.SetActive(false);
-                    foreach (var option in Shuffled(def.options)) // 정답 자리를 외울 수 없게 열 때마다 순서를 섞는다
-                    {
-                        var o = option;
-                        Button b = null;
-                        // A·B 퍼즐은 B를 둘째 줄 첫머리에 둔다 (줄 끝에 "B"만 매달리지 않게)
-                        b = Spawn(paired ? o.text.Replace(" · B ", "\nB ") : o.text, () =>
-                        {
-                            if (o.result == "wrong")
-                            {
-                                feedbackText.text = "<color=#E0564B>울림에 불협화음이 섞인다.</color>" +
-                                    (string.IsNullOrEmpty(o.feedback) ? "" : "\n<size=85%><color=#C9CED4>" + o.feedback + "</color></size>");
-                                AudioDirector.Play("puzzle_wrong");
-                                b.interactable = false;
-                                var struck = b.GetComponentInChildren<TMP_Text>();
-                                if (struck != null) struck.text = "<s>" + struck.text + "</s>"; // 틀린 답은 그어 둔다
-                                return;
-                            }
-                            // "partial"은 흐름과 결을 버린 번역이라 핵과 자리만 기록한다
-                            if (endless) { } // 무한 해독은 도감에 기록하지 않는다
-                            else if (o.result == "partial")
-                                Learn(new Utterance { Cores = new List<CoreGlyph>(def.utterance.Cores), Places = new List<Place>(def.utterance.Places) }, o.text);
-                            else if (o.result != "missed")
-                            {
-                                Learn(def.utterance, o.text);
-                                if (paired) Learn(def.utteranceB, o.text);
-                            }
-                            Finish(o.result);
-                        });
-                    }
-                    if (!string.IsNullOrEmpty(def.hint))
-                        Spawn("힌트", () => feedbackText.text = def.hint);
+                    if (UsesCoreStep(def)) ShowCoreStep(def);
+                    else SpawnDecodeOptions(def, paired, endless);
                     break;
 
                 case PuzzleKind.Compose:
@@ -169,11 +143,13 @@ namespace LastTranslator.Puzzle
                     promptText.text = string.IsNullOrEmpty(def.prompt) ? "" : $"입력: \"{def.prompt}\"";
                     sendButton.gameObject.SetActive(true);
                     if (def.freeForm) promptText.text = def.prompt;
+                    _coreButtons.Clear();
                     foreach (var core in def.availableCores)
                     {
                         var c = core;
                         Button b = null;
                         b = Spawn("[" + GlyphNames.Of(c) + "]", () => Toggle(c, b));
+                        _coreButtons[c] = b;
                     }
                     break;
 
@@ -191,6 +167,142 @@ namespace LastTranslator.Puzzle
             if (!string.IsNullOrEmpty(def.giveUpLabel))
                 Spawn(def.giveUpLabel, () => Finish(def.giveUpResult));
             ArrangeOptions();
+        }
+
+        void SpawnDecodeOptions(PuzzleDefinition def, bool paired, bool endless)
+        {
+                foreach (var option in Shuffled(def.options)) // 정답 자리를 외울 수 없게 열 때마다 순서를 섞는다
+                {
+                    var o = option;
+                    Button b = null;
+                    // A·B 퍼즐은 B를 둘째 줄 첫머리에 둔다 (줄 끝에 "B"만 매달리지 않게)
+                    b = Spawn(paired ? o.text.Replace(" · B ", "\nB ") : o.text, () =>
+                    {
+                        if (o.result == "wrong")
+                        {
+                            feedbackText.text = "<color=#E0564B>울림에 불협화음이 섞인다.</color>" +
+                                (string.IsNullOrEmpty(o.feedback) ? "" : "\n<size=85%><color=#C9CED4>" + o.feedback + "</color></size>");
+                            AudioDirector.Play("puzzle_wrong");
+                            b.interactable = false;
+                            var struck = b.GetComponentInChildren<TMP_Text>();
+                            if (struck != null) struck.text = "<s>" + struck.text + "</s>"; // 틀린 답은 그어 둔다
+                            return;
+                        }
+                        // "partial"은 흐름과 결을 버린 번역이라 핵과 자리만 기록한다
+                        if (endless) { } // 무한 해독은 도감에 기록하지 않는다
+                        else if (o.result == "partial")
+                            Learn(new Utterance { Cores = new List<CoreGlyph>(def.utterance.Cores), Places = new List<Place>(def.utterance.Places) }, o.text);
+                        else if (o.result != "missed")
+                        {
+                            Learn(def.utterance, o.text);
+                            if (paired) Learn(def.utteranceB, o.text);
+                        }
+                        Finish(o.result);
+                    });
+                }
+                if (!string.IsNullOrEmpty(def.hint))
+                    Spawn("힌트", () => feedbackText.text = def.hint);
+        }
+
+        // ── 핵 먼저 짚기 (3장부터의 한 문양 해독) ─────────────────────────────
+        // 번역 보기를 바로 주지 않고, 먼저 지금 울리는 핵을 조각 중에서 골라야 보기가 열린다.
+        // 문장만 보고 찍지 않고 문양을 실제로 읽게 하려는 단계. 연속 해독(p08, 접속 시간 제한)과
+        // A·B 퍼즐, 도감 안내 퍼즐, 무한 해독에는 넣지 않는다.
+        bool _coreStep;
+        readonly Dictionary<CoreGlyph, Button> _coreButtons = new Dictionary<CoreGlyph, Button>();
+
+        static bool UsesCoreStep(PuzzleDefinition def) =>
+            def.kind == PuzzleKind.Decode && def.chapter >= 3 && !def.paired && !def.lexiconCoach
+            && def.id != EndlessPuzzles.Id && !def.id.StartsWith("p08")
+            && def.utterance != null && def.utterance.Cores != null && def.utterance.Cores.Count > 0;
+
+        void ShowCoreStep(PuzzleDefinition def)
+        {
+            _coreStep = true;
+            _selected.Clear();
+            _coreButtons.Clear();
+            if (headingRight != null) headingRight.text = "먼저, 어떤 핵이 울리나?";
+            int need = def.utterance.Cores.Distinct().Count();
+            feedbackText.text = $"<color=#9AA3AB>핵 {need}개를 고른 뒤 확인. 맞으면 옮길 말이 열린다.</color>";
+            sendButton.gameObject.SetActive(true);
+            sendButton.interactable = true;
+            SendLabel("확인");
+            var pool = new List<CoreGlyph>(def.utterance.Cores.Distinct());
+            var others = ((CoreGlyph[])Enum.GetValues(typeof(CoreGlyph))).Where(c => !pool.Contains(c)).ToList();
+            for (int i = 0; i < 4 && others.Count > 0; i++)
+            {
+                int k = UnityEngine.Random.Range(0, others.Count);
+                pool.Add(others[k]);
+                others.RemoveAt(k);
+            }
+            for (int i = pool.Count - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (pool[i], pool[j]) = (pool[j], pool[i]);
+            }
+            foreach (var core in pool)
+            {
+                var c = core;
+                Button b = null;
+                b = Spawn("[" + GlyphNames.Of(c) + "]", () => ToggleCore(c, b, need));
+                _coreButtons[c] = b;
+            }
+        }
+
+        void SendLabel(string text)
+        {
+            var label = sendButton != null ? sendButton.GetComponentInChildren<TMP_Text>() : null;
+            if (label != null) label.text = text;
+        }
+
+        void ToggleCore(CoreGlyph c, Button b, int max)
+        {
+            var label = b.GetComponentInChildren<TMP_Text>();
+            if (_selected.Remove(c))
+            {
+                label.text = "[" + GlyphNames.Of(c) + "]";
+                AudioDirector.Play("glyph_deselect", 0.7f);
+                return;
+            }
+            if (_selected.Count >= max)
+            {
+                // 다 골랐으면 가장 먼저 고른 조각을 내려놓고 새 조각으로 바꾼다
+                var oldest = _selected[0];
+                _selected.RemoveAt(0);
+                if (_coreButtons.TryGetValue(oldest, out var ob))
+                    ob.GetComponentInChildren<TMP_Text>().text = "[" + GlyphNames.Of(oldest) + "]";
+            }
+            _selected.Add(c);
+            AudioDirector.Play("glyph_select", 0.7f);
+            label.text = "<color=#3FD1C4>[" + GlyphNames.Of(c) + "]</color>";
+        }
+
+        void CheckCoreStep()
+        {
+            var want = _def.utterance.Cores.Distinct().ToList();
+            int hit = _selected.Count(want.Contains);
+            if (hit == want.Count && _selected.Count == want.Count)
+            {
+                _coreStep = false;
+                _selected.Clear();
+                AudioDirector.Play("glyph_select");
+                Clear();
+                sendButton.gameObject.SetActive(false);
+                if (headingRight != null) headingRight.text = "어떻게 옮길까?";
+                feedbackText.text = "<color=#3FD1C4>핵을 짚었다.</color> <color=#9AA3AB>이제 자리와 흐름, 결까지 읽어 옮긴다.</color>";
+                SpawnDecodeOptions(_def, false, false);
+                if (!string.IsNullOrEmpty(_def.giveUpLabel))
+                    Spawn(_def.giveUpLabel, () => Finish(_def.giveUpResult));
+                ArrangeOptions();
+                return;
+            }
+            AudioDirector.Play("puzzle_wrong");
+            feedbackText.text = _selected.Count < want.Count
+                ? $"<color=#E0564B>핵이 {want.Count}개 울린다.</color>"
+                : hit > 0
+                    ? $"<color=#E0564B>울림의 일부만 맞다.</color> <color=#9AA3AB>{want.Count}개 중 {hit}개. 도감(Tab)에서 모양을 견줘 본다.</color>"
+                    : "<color=#E0564B>울림에 없는 핵이다.</color> <color=#9AA3AB>도감(Tab)에서 가운데 문양을 찾아본다.</color>";
+            feedbackText.text = Game.Platform.Keys(feedbackText.text);
         }
 
         static DecodeOption[] Shuffled(DecodeOption[] options)
@@ -371,7 +483,14 @@ namespace LastTranslator.Puzzle
             }
             else
             {
-                if (_selected.Count >= 2) return;
+                if (_selected.Count >= 2)
+                {
+                    // 두 개를 다 골랐으면 먼저 고른 조각을 내려놓고 새 조각으로 바꾼다
+                    var oldest = _selected[0];
+                    _selected.RemoveAt(0);
+                    if (_coreButtons.TryGetValue(oldest, out var ob))
+                        ob.GetComponentInChildren<TMP_Text>().text = "[" + GlyphNames.Of(oldest) + "]";
+                }
                 _selected.Add(c);
                 AudioDirector.Play("glyph_select", 0.7f);
                 label.text = "<color=#3FD1C4>[" + GlyphNames.Of(c) + "]</color>";
@@ -397,6 +516,11 @@ namespace LastTranslator.Puzzle
 
         void OnSend()
         {
+            if (_coreStep)
+            {
+                CheckCoreStep();
+                return;
+            }
             if (_def.kind == PuzzleKind.Rhythm)
             {
                 SendRhythm();
