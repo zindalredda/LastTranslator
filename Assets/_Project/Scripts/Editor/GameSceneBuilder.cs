@@ -692,10 +692,10 @@ namespace LastTranslator.EditorTools
             Place(lGuide.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -132), new Vector2(1600, 36), new Vector2(0, 1));
             var tabs = new GameObject("Tabs", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
             tabs.SetParent(lexPanel.transform, false);
-            Place(tabs, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -186), new Vector2(810, 60), new Vector2(0, 1));
+            Place(tabs, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-800, -186), new Vector2(794, 60), new Vector2(0, 1)); // 아래 칸 6개 폭(124×6 + 10×5)에 맞춘다
             var hl = tabs.GetComponent<HorizontalLayoutGroup>();
             hl.spacing = 10;
-            recRow.childControlWidth = recRow.childControlHeight = true;
+            hl.childControlWidth = hl.childControlHeight = true;
             hl.childForceExpandWidth = hl.childForceExpandHeight = true;
             var tabTemplate = MakeButton("TabTemplate", tabs, "탭", 26, 60);
             tabTemplate.GetComponentInChildren<TextMeshProUGUI>().richText = true;
