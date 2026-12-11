@@ -1,4 +1,5 @@
 using System;
+using LastTranslator.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using LastTranslator.Core.Glyphs;
@@ -116,7 +117,7 @@ namespace LastTranslator.UI
             _onBack = onBack;
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
-            heading.text = $"공명어 도감  <size=60%><color=#3FD1C4>해독 {Lexicon.LearnedCount} / {Lexicon.All.Count}</color></size>";
+            heading.text = Loc.T("공명어 도감") + "  <size=60%><color=#3FD1C4>" + Loc.F("해독 {0} / {1}", Lexicon.LearnedCount, Lexicon.All.Count) + "</color></size>";
             if (guide != null)
                 guide.text = blind
                     ? "칸을 고를 때마다 해석 노트에 겹쳐진다. 지금 울림과 같은지는 알려 주지 않는다. 눈으로 견줘 읽는다."
@@ -239,8 +240,8 @@ namespace LastTranslator.UI
             if (guide != null)
             {
                 guide.text = Coaching
-                    ? $"<color=#E8C15A>▶ {_coachAt + 1} / {_coach.Count}</color>  {Step.Text}"
-                    : Game.Platform.Keys("<color=#E8C15A>▶ 다 겹쳤다.</color>  노트 모양이 지금 울림과 같다. 아래 직역을 보고 퍼즐로 돌아가 뜻을 고른다 (Esc)");
+                    ? $"<color=#E8C15A>▶ {_coachAt + 1} / {_coach.Count}</color>  {Loc.T(Step.Text)}"
+                    : Game.Platform.Keys(Loc.Rich("<color=#E8C15A>▶ 다 겹쳤다.</color>  노트 모양이 지금 울림과 같다. 아래 직역을 보고 퍼즐로 돌아가 뜻을 고른다 (Esc)"));
                 guide.richText = true;
             }
             RefreshTabs();
@@ -305,7 +306,7 @@ namespace LastTranslator.UI
                 var b = Instantiate(entryTemplate, grid);
                 b.gameObject.SetActive(true);
                 var label = b.transform.Find("Label")?.GetComponent<TMP_Text>() ?? b.GetComponentInChildren<TMP_Text>();
-                label.text = visible ? e.Name : "· · ·";
+                label.text = visible ? Loc.Compose(e.Name) : "· · ·";
                 label.color = learned ? Teal : visible ? Paper : Dim;
                 label.richText = true;
                 var icon = b.transform.Find("Icon")?.GetComponent<Image>();
@@ -327,6 +328,14 @@ namespace LastTranslator.UI
             {
                 if (i >= _tabs.Count) break;
                 var label = _tabs[i++].GetComponentInChildren<TMP_Text>();
+                if (!label.enableAutoSizing)
+                {
+                    // 영어 탭 이름(Intensity, Special)이 칸보다 길면 접지 않고 줄인다
+                    label.textWrappingMode = TextWrappingModes.NoWrap;
+                    label.fontSizeMax = label.fontSize;
+                    label.fontSizeMin = label.fontSize * 0.6f;
+                    label.enableAutoSizing = true;
+                }
                 bool point = step != null && step.Section == s && s != _section;
                 label.text = point ? "▶ " + Lexicon.SectionLabel(s) : Lexicon.SectionLabel(s);
                 label.color = point ? Gold : s == _section ? Teal : Paper;
@@ -405,7 +414,7 @@ namespace LastTranslator.UI
                 var label = _entries[i].transform.Find("Label")?.GetComponent<TMP_Text>() ?? _entries[i].GetComponentInChildren<TMP_Text>();
                 bool on = InNote(e);
                 bool point = !on && Step != null && Step.Key == e.Key;
-                label.text = on ? "● " + e.Name : point ? "▶ " + e.Name : e.Name;
+                label.text = on ? "● " + Loc.Compose(e.Name) : point ? "▶ " + Loc.Compose(e.Name) : Loc.Compose(e.Name);
                 label.color = on || point ? Gold : Lexicon.IsLearned(e) ? Teal : Paper;
             }
         }
@@ -424,11 +433,11 @@ namespace LastTranslator.UI
             if (noteLayers != null)
             {
                 string Slot(string label, string value) =>
-                    value == null ? $"<color=#5A646E>{label} —</color>" : $"<color=#3FD1C4>{label}</color> {value}";
+                    value == null ? $"<color=#5A646E>{Loc.T(label)} —</color>" : $"<color=#3FD1C4>{Loc.T(label)}</color> {Loc.T(value)}";
                 noteLayers.text = string.Join("    ", new[]
                 {
-                    Slot("핵", _note.Cores.Count == 0 ? null : string.Join(" + ", _note.Cores.Select(c => "[" + GlyphNames.Of(c) + "]"))),
-                    Slot("자리", _note.Places.Count == 0 ? null : string.Join("·", _note.Places.Select(GlyphNames.Of))),
+                    Slot("핵", _note.Cores.Count == 0 ? null : string.Join(" + ", _note.Cores.Select(c => "[" + Loc.T(GlyphNames.Of(c)) + "]"))),
+                    Slot("자리", _note.Places.Count == 0 ? null : string.Join("·", _note.Places.Select(p => Loc.T(GlyphNames.Of(p))))),
                     Slot("흐름", _note.Flow == Flow.None ? null : GlyphNames.Of(_note.Flow)),
                     Slot("세기", _note.Intensity == 0 ? null : _note.Intensity.ToString()),
                     Slot("결", _note.Tone == Tone.None ? null : GlyphNames.Of(_note.Tone)),
@@ -530,19 +539,19 @@ namespace LastTranslator.UI
                 return;
             }
 
-            entryName.text = e.Name;
-            entryFamily.text = e.Family;
-            entryMeaning.text = e.Meaning;
+            entryName.text = Loc.Compose(e.Name);
+            entryFamily.text = Loc.Compose(e.Family);
+            entryMeaning.text = Loc.T(e.Meaning);
             if (record == null)
             {
                 entryRecord.text = "<color=#6B757F>아직 해원이 직접 해독하지 않았다.</color>";
             }
             else
             {
-                string where = record.chapter > 0 ? $"{record.chapter}장에서 해원이 해독" : "해원이 해독";
+                string where = record.chapter > 0 ? Loc.F("{0}장에서 해원이 해독", record.chapter) : Loc.T("해원이 해독");
                 entryRecord.text = string.IsNullOrEmpty(record.example)
                     ? $"<color=#3FD1C4>{where}</color>"
-                    : $"<color=#3FD1C4>{where}</color>\n<color=#E8C15A>해원이 옮긴 말</color>  “{record.example}”";
+                    : $"<color=#3FD1C4>{where}</color>\n<color=#E8C15A>{Loc.T("해원이 옮긴 말")}</color>  “{Loc.T(record.example)}”";
             }
         }
     }

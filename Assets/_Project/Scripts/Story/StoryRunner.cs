@@ -50,8 +50,20 @@ namespace LastTranslator.Story
         public string LastLine { get; private set; } = "";
         public int Chapter => Convert.ToInt32(Story.variablesState["chapter"] ?? 1);
 
+        // ── 대본이 바뀐 뒤의 세이브 ─────────────────
+        // Ink 상태는 위치를 "장면 이름 + 몇 번째 줄"로 기억해서, 같은 장면 안에 줄이 늘면 옛 세이브가 엉뚱한 줄에서 이어진다.
+        // 그래서 세이브에 대본 지문(ScriptHash)과, 지금 장면(knot) 첫 줄을 꺼낸 직후의 상태(KnotCheckpoint)를 함께 남긴다.
+        // 불러올 때 대본이 바뀌었으면 그 상태로 돌린 뒤 장면 처음부터 다시 시작한다 (게이지가 두 번 오르지 않는다).
+        /// <summary>컴파일된 대본(main.json)의 지문. 대본을 고치면 달라진다.</summary>
+        public string ScriptHash { get; private set; } = "";
+        /// <summary>지금 진행 중인 장면(knot) 이름.</summary>
+        public string Knot { get; private set; } = "";
+        /// <summary>이 장면 첫 줄을 꺼낸 직후의 Ink 상태.</summary>
+        public string KnotCheckpoint { get; private set; } = "";
+
         void Awake()
         {
+            ScriptHash = Hash(compiledInk.text);
             Story = new Ink.Runtime.Story(compiledInk.text);
             Variables = new InkVariableBridge(Story);
             BindExternalFunctions();
@@ -93,6 +105,7 @@ namespace LastTranslator.Story
             {
                 Checkpoint = Story.state.ToJson();
                 string text = Story.Continue().Trim();
+                TrackKnot();
                 string speaker = "";
                 string puzzleId = null, inputId = null;
                 foreach (var tag in Story.currentTags)
@@ -137,6 +150,7 @@ namespace LastTranslator.Story
         /// <summary>새 게임: 처음 상태로 되돌리고 첫 줄을 띄운다.</summary>
         public void BeginNew()
         {
+            Knot = KnotCheckpoint = "";
             Story.ResetState();
             Variables.Pull();
             _waiting = false;
@@ -146,14 +160,67 @@ namespace LastTranslator.Story
         }
 
         /// <summary>세이브에서: 체크포인트 상태로 돌린 뒤 그 줄부터 다시 꺼낸다.</summary>
-        public void BeginFrom(string checkpoint, string scene)
+        public void BeginFrom(string checkpoint, string scene, string knot = "", string knotCheckpoint = "")
         {
+            Knot = knot ?? "";
+            KnotCheckpoint = knotCheckpoint ?? "";
             Story.state.LoadJson(checkpoint);
             Variables.Pull();
             _waiting = false;
             CurrentScene = string.IsNullOrEmpty(scene) ? "black" : scene;
             SceneRequested?.Invoke(CurrentScene);
             Advance();
+        }
+
+        /// <summary>
+        /// 대본이 바뀐 세이브: 장면 첫 줄 직후의 상태(게이지)로 돌린 뒤 그 장면 처음부터 다시 시작한다.
+        /// 그 상태를 못 읽으면 세이브 시점 상태에서 장면 처음으로 간다.
+        /// </summary>
+        public void BeginAtKnot(string knotCheckpoint, string knot, string fallbackState, string scene)
+        {
+            try { Story.state.LoadJson(knotCheckpoint); }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[StoryRunner] 장면 직전 상태를 읽지 못해 저장 시점 상태를 씁니다: " + e.Message);
+                Story.state.LoadJson(fallbackState);
+            }
+            Story.ChoosePathString(knot);
+            Knot = knot;
+            KnotCheckpoint = Story.state.ToJson();
+            Variables.Pull();
+            _waiting = false;
+            CurrentScene = string.IsNullOrEmpty(scene) ? "black" : scene;
+            SceneRequested?.Invoke(CurrentScene);
+            Advance();
+        }
+
+        /// <summary>
+        /// 줄을 꺼낸 뒤 장면(knot)이 바뀌었으면, 장면 첫 줄을 꺼낸 바로 뒤 상태를 장면 체크포인트로 삼는다.
+        /// 앞 장면 끝과 선택지 안의 게이지 변화가 모두 들어 있고, 다시 시작하면 첫 줄 앞의 Ink 코드만 한 번 더 돈다.
+        /// 그래서 장면 첫 줄 앞에는 덧셈 같은 코드를 두지 않는다 (테스트 KnotRestartKeepsGauges).
+        /// </summary>
+        void TrackKnot()
+        {
+            if (Story.state.callstackDepth != 1) return; // 터널·함수 안에서는 바깥 장면을 그대로 둔다
+            string path = Story.state.currentPathString;
+            if (string.IsNullOrEmpty(path) && Story.currentChoices.Count > 0) path = Story.currentChoices[0].sourcePath; // 첫 줄 바로 뒤가 선택지
+            if (string.IsNullOrEmpty(path) || !char.IsLetter(path[0])) return;
+            int dot = path.IndexOf('.');
+            string knot = dot < 0 ? path : path.Substring(0, dot);
+            if (knot == Knot) return;
+            Knot = knot;
+            KnotCheckpoint = Story.state.ToJson();
+        }
+
+        static string Hash(string s)
+        {
+            ulong h = 14695981039346656037UL;
+            foreach (char c in s)
+            {
+                h ^= c;
+                h *= 1099511628211UL;
+            }
+            return h.ToString("x16");
         }
 
         public void Choose(int index)
@@ -173,7 +240,11 @@ namespace LastTranslator.Story
         /// <summary>입력창이 닫히면 호출. 글자는 Ink 변수 input_text로 넘긴다.</summary>
         public void CompleteInput(string text)
         {
-            Variables.Set("input_text", (text ?? "").Trim());
+            string t = (text ?? "").Trim();
+            // 영어로 할 때 지안의 이름을 로마자로 써도 같은 이름으로 받는다 (Ink는 한국어 이름으로 비교한다)
+            string low = t.ToLowerInvariant().Replace("-", "").Replace(" ", "");
+            if (low == "jian" || low == "ohjian" || low == "jianoh") t = low == "jian" ? "지안" : "오지안";
+            Variables.Set("input_text", t);
             _waiting = false;
             Advance();
         }

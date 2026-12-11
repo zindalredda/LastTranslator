@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+using System.Collections.Generic;
+using LastTranslator.Localization;
 using LastTranslator.Core;
 using LastTranslator.Story;
 using TMPro;
@@ -43,8 +44,8 @@ namespace LastTranslator.UI
             _last = Copy(s);
             if (prev == null || HudView.IsQuiet) { _queue.Clear(); return; }
             if (s.FatherBond > prev.FatherBond) _queue.Enqueue("아버지와 조금 가까워졌다");
-            if (s.DistortionCount > prev.DistortionCount) _queue.Enqueue($"번역을 바꿔 전했다 · 아무도 모른다  {s.DistortionCount}/3");
-            if (s.RefusalCount > prev.RefusalCount) _queue.Enqueue($"번역을 거부했다 · 위원회가 기억한다  {s.RefusalCount}/3");
+            if (s.DistortionCount > prev.DistortionCount) _queue.Enqueue(Loc.F("번역을 바꿔 전했다 · 아무도 모른다  {0}/3", s.DistortionCount));
+            if (s.RefusalCount > prev.RefusalCount) _queue.Enqueue(Loc.F("번역을 거부했다 · 위원회가 기억한다  {0}/3", s.RefusalCount));
             if (s.JianNamed && !prev.JianNamed) _queue.Enqueue("지안의 이름이 해원에게 남았다");
             if (s.HeardThreeMeaning && !prev.HeardThreeMeaning) _queue.Enqueue("세 번 깜빡임의 뜻을 알았다");
             if (s.LonelyWord && !prev.LonelyWord) _queue.Enqueue("에코가 그 울림을 간직했다");

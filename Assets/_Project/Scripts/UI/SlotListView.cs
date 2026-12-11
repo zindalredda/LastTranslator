@@ -1,4 +1,5 @@
-using System;
+using System;
+using LastTranslator.Localization;
 using System.Collections.Generic;
 using LastTranslator.Save;
 using TMPro;
@@ -81,7 +82,7 @@ namespace LastTranslator.UI
             {
                 _confirmSlot = slot;
                 _spawned[slot].GetComponentInChildren<TMP_Text>().text =
-                    $"<color=#E8C15A>한 번 더 누르면 슬롯 {slot}에 덮어씁니다.</color>";
+                    "<color=#E8C15A>" + Loc.F("한 번 더 누르면 슬롯 {0}에 덮어씁니다.", slot) + "</color>";
                 return;
             }
             _confirmSlot = -1;
@@ -92,15 +93,15 @@ namespace LastTranslator.UI
 
         string Describe(int slot, SaveSystem.SaveFile f)
         {
-            string label = slot == SaveSystem.AutoSlot ? "자동 저장" : $"슬롯 {slot}";
-            if (f == null) return $"<color=#8A949E>{label}   ─   비어 있음</color>";
+            string label = slot == SaveSystem.AutoSlot ? Loc.T("자동 저장") : Loc.F("슬롯 {0}", slot);
+            if (f == null) return $"<color=#8A949E>{label}   ─   {Loc.T("비어 있음")}</color>";
 
-            string place = ScreenFx.LocationName(f.scene);
-            string owner = f.OwnerName == "여기" ? "<color=#3FD1C4>여기</color>" : f.OwnerName;
-            string line = f.line ?? "";
+            string place = Loc.T(ScreenFx.LocationName(f.scene));
+            string owner = f.OwnerName == "여기" ? "<color=#3FD1C4>" + Loc.T("여기") + "</color>" : Loc.T(f.OwnerName);
+            string line = Loc.T(f.line ?? "");
             if (line.Length > 38) line = line.Substring(0, 38) + "…";
-            if (!string.IsNullOrEmpty(f.speaker)) line = $"{f.speaker}: {line}";
-            return $"{label}   <b>{owner}</b>   {f.chapter}장{(place.Length > 0 ? " · " + place : "")}" +
+            if (!string.IsNullOrEmpty(f.speaker)) line = $"{Loc.T(f.speaker)}: {line}";
+            return $"{label}   <b>{owner}</b>   {Loc.F("{0}장", f.chapter)}{(place.Length > 0 ? " · " + place : "")}" +
                    $"   <color=#8A949E><size=80%>{f.savedAt}</size></color>\n" +
                    $"<size=80%><color=#8A949E>{line}</color></size>";
         }

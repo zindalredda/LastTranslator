@@ -95,8 +95,8 @@ VAR lines_right = 0
 // ─────────────────────────────────────────────
 === ch3_notes ===
 # scene: ward_7
-~ jungwoo_visits = jungwoo_visits + 1
 (의료동 7호실. 정우는 오늘도 창가에 앉아 있다. 사고가 난 뒤로 손가락이 더 빨라졌다.)
+~ jungwoo_visits = jungwoo_visits + 1 // 첫 줄 뒤에 둔다: 대본이 바뀐 세이브는 장면 첫 줄부터 다시 돌기 때문
 ~ note_04 = true
 "이들한테는 '아니다'가 없다. 고요를 겹쳐서 그 일이 비어 있다고 울린다. 없다는 말로 아니라고 한다. 아름답다." # speaker: 연구 노트 4
 ~ note_05 = true

@@ -104,8 +104,8 @@ VAR lonely_reply = ""     // 퍼즐 12 뒤 에코에게 한 대답: "here" / "be
 // ─────────────────────────────────────────────
 === ch4_recording ===
 # scene: ward_7
-~ jungwoo_visits = jungwoo_visits + 1
 (의료동 7호실. 유리창에 정우가 그린 문양이 아직 흐릿하게 남아 있다. 있음과 모임, 그리고 그 옆에 새 획.)
+~ jungwoo_visits = jungwoo_visits + 1 // 첫 줄 뒤에 둔다: 대본이 바뀐 세이브는 장면 첫 줄부터 다시 돌기 때문
 (정우 박사님한테는 전화할 사람이 없었다. 매일 이름을 불러 줄 사람도 없었다. 붙잡아 주는 사람 없이 혼자 내려간 거다.)
 { not jungwoo_recording:
     -> p10

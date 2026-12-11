@@ -36,6 +36,10 @@ namespace LastTranslator.Save
             /// <summary>엔딩을 본 뒤의 자동 저장인지. 이어하기 대상에서 빠진다.</summary>
             public bool ended;
             public string inkState;
+            /// <summary>저장할 때의 대본 지문과 장면(knot), 그 장면 직전 상태. 대본이 바뀐 뒤 불러올 때 쓴다 (v11부터).</summary>
+            public string scriptHash;
+            public string knot;
+            public string knotState;
 
             /// <summary>엔딩 뒤 세이브. 예전 파일은 ended가 없으니 엔딩에서만 붙는 owner로 판단한다.</summary>
             public bool IsEnded => ended || !string.IsNullOrEmpty(owner);
@@ -61,6 +65,9 @@ namespace LastTranslator.Save
                 owner = runner.Story.variablesState["save_name"] as string ?? "",
                 ended = ended,
                 inkState = runner.Checkpoint,
+                scriptHash = runner.ScriptHash,
+                knot = runner.Knot,
+                knotState = runner.KnotCheckpoint,
             };
             try
             {
@@ -99,9 +106,27 @@ namespace LastTranslator.Save
         {
             var file = Read(slot);
             if (file == null) return false;
+            LastLoadRestartedScene = false;
             try
             {
-                runner.BeginFrom(file.inkState, file.scene);
+                bool scriptChanged = !string.IsNullOrEmpty(file.scriptHash) && file.scriptHash != runner.ScriptHash
+                                     && !string.IsNullOrEmpty(file.knot) && !string.IsNullOrEmpty(file.knotState);
+                if (scriptChanged)
+                {
+                    // 업데이트로 대본이 바뀌었다: 저장한 줄 대신 그 장면 처음부터
+                    try
+                    {
+                        runner.BeginAtKnot(file.knotState, file.knot, file.inkState, file.scene);
+                        LastLoadRestartedScene = true;
+                    }
+                    catch (Exception e)
+                    {
+                        // 장면이 대본에서 사라졌다: 저장한 위치 그대로 시도한다
+                        Debug.LogWarning($"[Save] 장면 {file.knot}을 찾지 못해 저장 위치에서 잇습니다: {e.Message}");
+                        runner.BeginFrom(file.inkState, file.scene);
+                    }
+                }
+                else runner.BeginFrom(file.inkState, file.scene, file.knot, file.knotState);
                 return true;
             }
             catch (Exception e)
@@ -111,6 +136,9 @@ namespace LastTranslator.Save
                 return false;
             }
         }
+
+        /// <summary>마지막 불러오기가 대본이 바뀌어 장면 처음부터 시작했는지 (안내 문구용).</summary>
+        public static bool LastLoadRestartedScene { get; private set; }
 
         public static bool Exists(int slot) => Read(slot) != null;
 

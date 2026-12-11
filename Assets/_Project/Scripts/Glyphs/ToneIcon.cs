@@ -9,7 +9,7 @@ namespace LastTranslator.Glyphs
     {
         Tone _tone;
         Color _color;
-        Image _img, _halo;
+        Image _img, _halo, _mark;
         RectTransform _rt;
         Vector2 _base;
         float _alpha;
@@ -34,6 +34,8 @@ namespace LastTranslator.Glyphs
             _rt.localScale = Vector3.one * p.Scale;
             _img.color = new Color(_color.r, _color.g, _color.b, _alpha * p.Alpha);
             _halo.color = new Color(_color.r, _color.g, _color.b, _alpha * p.HaloAlpha);
+            if (_mark == null) _mark = ToneShapes.MakeMark(_rt, Mathf.Clamp(size * 0.42f, 14f, 30f));
+            ToneShapes.Refresh(_mark, _tone, _color, _alpha);
         }
     }
 }

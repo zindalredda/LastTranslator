@@ -217,6 +217,7 @@ namespace LastTranslator.Glyphs
         /// </summary>
         public static string Reading(Utterance u)
         {
+            if (Localization.Loc.English) return ReadingEnglish(u);
             if (u.Cores.Count == 0) return "핵을 하나 고르면 문장이 된다.";
 
             bool negation = u.IsNegation && !u.IsRepetition;
@@ -244,6 +245,73 @@ namespace LastTranslator.Glyphs
         }
 
         static string Name(CoreGlyph c) => GlyphNames.Of(c);
+
+        // ── 영어 직역 ("Light approaches near") ─────────────────────
+        static string En(string ko) => Localization.Loc.T(ko);
+
+        static string ReadingEnglish(Utterance u)
+        {
+            if (u.Cores.Count == 0) return En("핵을 하나 고르면 문장이 된다.");
+            bool negation = u.IsNegation && !u.IsRepetition;
+            string subject;
+            if (negation) subject = En(Name(u.Cores.First(c => c != CoreGlyph.Silence)));
+            else if (u.IsRepetition) subject = En(Name(u.Cores[0])) + ", and " + En(Name(u.Cores[0])) + " again";
+            else if (u.Cores.Count == 2) subject = "the overlap of " + En(Name(u.Cores[0])) + " and " + En(Name(u.Cores[1]));
+            else subject = En(Name(u.Cores[0]));
+
+            string where = string.Join(" and ", u.Places.Select(PlaceWord));
+            string amount = u.Intensity == 1 ? " a little" : u.Intensity == 3 ? " greatly" : u.Intensity == 4 ? " in full" : "";
+            string sentence;
+            if (negation)
+            {
+                string tail = (where.Length > 0 ? " " + where : "") + amount;
+                switch (u.Tone)
+                {
+                    case Tone.Cloudy: sentence = "there seems to be no " + subject + tail; break;
+                    case Tone.Wish: sentence = "may there be no " + subject + tail; break;
+                    case Tone.Open: sentence = "is there no " + subject + tail + "?"; break;
+                    case Tone.Pain: sentence = "there is no " + subject + tail + ", and it hurts"; break;
+                    default: sentence = "there is no " + subject + tail; break;
+                }
+            }
+            else
+            {
+                string verb = VerbEnglish(u.Flow, u.Tone);
+                string place = where.Length == 0 ? "" : " " + PlacePrep(u.Flow, u.Places) + where;
+                sentence = subject + " " + verb + place + amount;
+                if (u.Tone == Tone.Open) sentence += "?";
+                else if (u.Tone == Tone.Pain) sentence += ", painfully";
+            }
+            return char.ToUpperInvariant(sentence[0]) + sentence.Substring(1);
+        }
+
+        static string PlaceWord(Place p) => p == Place.All ? "all" : En(GlyphNames.Of(p)).ToLowerInvariant();
+
+        static string PlacePrep(Flow flow, List<Place> places)
+        {
+            bool all = places.Count == 1 && places[0] == Place.All;
+            switch (flow)
+            {
+                case Flow.Spread: return all ? "to " : "from ";
+                case Flow.Approach: return "";
+                case Flow.Return: return "to ";
+                default: return all ? "for " : "";
+            }
+        }
+
+        static string VerbEnglish(Flow flow, Tone tone)
+        {
+            string[] f;
+            switch (flow)
+            {
+                case Flow.Stay: f = new[] { "stays now", "seems to stay now", "wishes to stay now" }; break;
+                case Flow.Approach: f = new[] { "approaches", "seems to approach", "wishes to approach" }; break;
+                case Flow.Spread: f = new[] { "spreads", "seems to spread", "wishes to spread" }; break;
+                case Flow.Return: f = new[] { "returned", "seems to have returned", "wishes to return" }; break;
+                default: f = new[] { "is", "seems to be", "wishes to be" }; break;
+            }
+            return tone == Tone.Cloudy ? f[1] : tone == Tone.Wish ? f[2] : f[0];
+        }
 
         static bool HasBatchim(string word)
         {

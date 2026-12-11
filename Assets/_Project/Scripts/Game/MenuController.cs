@@ -1,4 +1,5 @@
 using System.Collections;
+using LastTranslator.Localization;
 using LastTranslator.Save;
 using LastTranslator.Sound;
 using LastTranslator.Story;
@@ -29,6 +30,7 @@ namespace LastTranslator.Game
         [SerializeField] Button titleLexicon;  // 공명어 도감
         [SerializeField] Button titlePeople;   // 인물 기록
         [SerializeField] Button titleArchive;  // 설정 자료집 (100% 클리어 뒤)
+        [SerializeField] Button titleCredits;  // 만든 이와 라이선스 (언제나)
         [SerializeField] Button titleEndless;  // 무한 해독 (엔딩을 하나라도 본 뒤)
         [SerializeField] TMP_Text titleNote;   // 회차 기록 한 줄
 
@@ -80,6 +82,7 @@ namespace LastTranslator.Game
             titleLexicon.onClick.AddListener(() => { HideAll(); lexicon.Show(ShowTitle); });
             if (titlePeople != null) titlePeople.onClick.AddListener(() => { HideAll(); people.Show(ShowTitle); });
             if (titleArchive != null) titleArchive.onClick.AddListener(OpenArchive);
+            if (titleCredits != null) titleCredits.onClick.AddListener(OpenCredits);
             if (titleEndless != null) titleEndless.onClick.AddListener(OpenEndless);
 
             pauseResume.onClick.AddListener(Resume);
@@ -193,8 +196,8 @@ namespace LastTranslator.Game
                 int seen = MetaProgress.Endings.Count;
                 int words = Glyphs.Lexicon.LearnedCount;
                 var parts = new System.Collections.Generic.List<string>();
-                if (seen > 0) parts.Add($"본 엔딩 {seen} / 5");
-                if (words > 0) parts.Add($"해독한 어휘 {words} / {Glyphs.Lexicon.All.Count}");
+                if (seen > 0) parts.Add(Loc.F("본 엔딩 {0} / 5", seen));
+                if (words > 0) parts.Add(Loc.F("해독한 어휘 {0} / {1}", words, Glyphs.Lexicon.All.Count));
                 if (MetaProgress.IsComplete) parts.Add("<color=#E8C15A>100% 클리어</color>");
                 titleNote.text = string.Join("   ·   ", parts);
             }
@@ -211,7 +214,7 @@ namespace LastTranslator.Game
                 {
                     label.richText = true;
                     label.text = !MetaProgress.EndlessUnlocked ? "<color=#6B757F>무한 해독  잠김</color>"
-                        : MetaProgress.EndlessBest > 0 ? $"무한 해독  <size=70%><color=#3FD1C4>최고 {MetaProgress.EndlessBest}</color></size>"
+                        : MetaProgress.EndlessBest > 0 ? Loc.T("무한 해독") + "  <size=70%><color=#3FD1C4>" + Loc.F("최고 {0}", MetaProgress.EndlessBest) + "</color></size>"
                         : "무한 해독";
                 }
             }
@@ -258,11 +261,17 @@ namespace LastTranslator.Game
         {
             if (!MetaProgress.IsComplete)
             {
-                Toast($"엔딩 다섯 개를 모두 보면 열립니다. (지금 {MetaProgress.Endings.Count} / 5)");
+                Toast(Loc.F("엔딩 다섯 개를 모두 보면 열립니다. (지금 {0} / 5)", MetaProgress.Endings.Count));
                 return;
             }
             HideAll();
             archive.Show(ShowTitle);
+        }
+
+        void OpenCredits()
+        {
+            HideAll();
+            archive.Show(ShowTitle, Credits.Sections, "만든 이  <size=60%><color=#8A949E>라이선스</color></size>");
         }
 
         void OpenEndless()
@@ -285,7 +294,7 @@ namespace LastTranslator.Game
                 {
                     bool saved = game.SaveGame(slot);
                     if (saved) AudioDirector.Play("save_done", 0.7f);
-                    Toast(saved ? $"슬롯 {slot}에 저장했습니다." : "아직 저장할 수 없는 곳입니다.");
+                    Toast(saved ? Loc.F("슬롯 {0}에 저장했습니다.", slot) : "아직 저장할 수 없는 곳입니다.");
                     return true; // 목록에 남아 결과를 보여 준다
                 }
                 if (!game.LoadGame(slot))

@@ -1,4 +1,5 @@
 using System;
+using LastTranslator.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using LastTranslator.Core.Glyphs;
@@ -107,7 +108,7 @@ namespace LastTranslator.Puzzle
                 headingRight.text = def.kind == PuzzleKind.Compose ? "어떤 조각을 고를까?" : def.kind == PuzzleKind.Rhythm ? "어떤 리듬으로 울릴까?" : "어떻게 옮길까?";
             AudioDirector.Play("puzzle_open", 0.8f);
             feedbackText.text = "";
-            promptText.text = Game.Platform.Keys(def.prompt);
+            promptText.text = Game.Platform.Keys(Loc.T(def.prompt));
             bool paired = def.paired && def.kind == PuzzleKind.Decode;
             _shownA = paired ? def.utterance : null;
             if (paired) _shown = def.utteranceB; // 도감에는 A와 B를 함께 견줘 보인다 (노트는 B 기준)
@@ -139,9 +140,9 @@ namespace LastTranslator.Puzzle
                 case PuzzleKind.Compose:
                     utteranceText.text = "핵 조각을 골라 울림을 만든다 (최대 2개)";
                     sendButton.interactable = true;
-                    promptText.text = string.IsNullOrEmpty(def.prompt) ? "" : $"입력: \"{def.prompt}\"";
+                    promptText.text = string.IsNullOrEmpty(def.prompt) ? "" : Loc.F("입력: \"{0}\"", Loc.T(def.prompt));
                     sendButton.gameObject.SetActive(true);
-                    if (def.freeForm) promptText.text = def.prompt;
+                    if (def.freeForm) promptText.text = Loc.T(def.prompt);
                     _coreButtons.Clear();
                     foreach (var core in def.availableCores)
                     {
@@ -177,12 +178,12 @@ namespace LastTranslator.Puzzle
                     var o = option;
                     Button b = null;
                     // A·B 퍼즐은 B를 둘째 줄 첫머리에 둔다 (줄 끝에 "B"만 매달리지 않게)
-                    b = Spawn(paired ? o.text.Replace(" · B ", "\nB ") : o.text, () =>
+                    b = Spawn(paired ? Loc.T(o.text).Replace(" · B ", "\nB ") : Loc.T(o.text), () =>
                     {
                         if (o.result == "wrong")
                         {
                             feedbackText.text = "<color=#E0564B>울림에 불협화음이 섞인다.</color>" +
-                                (string.IsNullOrEmpty(o.feedback) ? "" : "\n<size=85%><color=#C9CED4>" + o.feedback + "</color></size>");
+                                (string.IsNullOrEmpty(o.feedback) ? "" : "\n<size=85%><color=#C9CED4>" + Loc.T(o.feedback) + "</color></size>");
                             AudioDirector.Play("puzzle_wrong");
                             b.interactable = false;
                             var struck = b.GetComponentInChildren<TMP_Text>();
@@ -202,7 +203,7 @@ namespace LastTranslator.Puzzle
                     });
                 }
                 if (!string.IsNullOrEmpty(def.hint))
-                    Spawn("힌트", () => feedbackText.text = def.hint);
+                    Spawn("힌트", () => feedbackText.text = Loc.T(def.hint));
         }
 
         // ── 핵 먼저 짚기 (3장부터의 한 문양 해독) ─────────────────────────────
@@ -224,7 +225,7 @@ namespace LastTranslator.Puzzle
             _coreButtons.Clear();
             if (headingRight != null) headingRight.text = "먼저, 어떤 핵이 울리나?";
             int need = def.utterance.Cores.Distinct().Count();
-            feedbackText.text = $"<color=#9AA3AB>핵 {need}개를 고른 뒤 확인. 맞으면 옮길 말이 열린다.</color>";
+            feedbackText.text = "<color=#9AA3AB>" + Loc.F("핵 {0}개를 고른 뒤 확인. 맞으면 옮길 말이 열린다.", need) + "</color>";
             sendButton.gameObject.SetActive(true);
             sendButton.interactable = true;
             SendLabel("확인");
@@ -299,9 +300,9 @@ namespace LastTranslator.Puzzle
             }
             AudioDirector.Play("puzzle_wrong");
             feedbackText.text = _selected.Count < want.Count
-                ? $"<color=#E0564B>핵이 {want.Count}개 울린다.</color>"
+                ? "<color=#E0564B>" + Loc.F("핵이 {0}개 울린다.", want.Count) + "</color>"
                 : hit > 0
-                    ? $"<color=#E0564B>울림의 일부만 맞다.</color> <color=#9AA3AB>{want.Count}개 중 {hit}개. 도감(Tab)에서 모양을 견줘 본다.</color>"
+                    ? "<color=#E0564B>" + Loc.T("울림의 일부만 맞다.") + "</color> <color=#9AA3AB>" + Loc.F("{0}개 중 {1}개. 도감(Tab)에서 모양을 견줘 본다.", want.Count, hit) + "</color>"
                     : "<color=#E0564B>울림에 없는 핵이다.</color> <color=#9AA3AB>도감(Tab)에서 가운데 문양을 찾아본다.</color>";
             feedbackText.text = Game.Platform.Keys(feedbackText.text);
         }
@@ -447,8 +448,8 @@ namespace LastTranslator.Puzzle
 
         void RhythmLabels(Button here, Button near)
         {
-            if (here != null) here.GetComponentInChildren<TMP_Text>().text = $"여기(닫힌 원): {Rhythms[_rhythmHere]}";
-            if (near != null) near.GetComponentInChildren<TMP_Text>().text = $"곁(열린 원): {Rhythms[_rhythmNear]}";
+            if (here != null) here.GetComponentInChildren<TMP_Text>().text = Loc.F("여기(닫힌 원): {0}", Loc.T(Rhythms[_rhythmHere]));
+            if (near != null) near.GetComponentInChildren<TMP_Text>().text = Loc.F("곁(열린 원): {0}", Loc.T(Rhythms[_rhythmNear]));
             feedbackText.text = "";
         }
 
@@ -575,20 +576,20 @@ namespace LastTranslator.Puzzle
                     else AudioDirector.Instance.PlayRhythm(_rhythmHere, false);
                 }
                 if (!string.IsNullOrEmpty(_def.rhythmExample)) Learn(_def.utterance, _def.rhythmExample);
-                feedbackText.text = $"<color=#6FA8FF>{_def.rhythmSolved}</color>";
+                feedbackText.text = "<color=#6FA8FF>" + Loc.T(_def.rhythmSolved) + "</color>";
                 StartCoroutine(FinishLater("solved", 2.2f));
                 return;
             }
             _rhythmFails++;
             AudioDirector.Play("puzzle_wrong");
             if (!_def.TwoRings)
-                feedbackText.text = $"<color=#E0564B>{(string.IsNullOrEmpty(_def.rhythmWrong) ? "박자가 맞지 않는다." : _def.rhythmWrong)}</color>";
+                feedbackText.text = "<color=#E0564B>" + Loc.T(string.IsNullOrEmpty(_def.rhythmWrong) ? "박자가 맞지 않는다." : _def.rhythmWrong) + "</color>";
             else
                 feedbackText.text = hereOk || nearOk
                     ? "<color=#E8C15A>한쪽 테두리만 울린다. 다른 쪽이 튕겨 나간다.</color>"
                     : "<color=#E0564B>두 테두리가 부딪쳐 튕겨 나간다.</color>";
             if (_rhythmFails % 3 == 0 && !string.IsNullOrEmpty(_def.hint))
-                feedbackText.text += "\n<color=#8A949E>" + _def.hint + "</color>";
+                feedbackText.text += "\n<color=#8A949E>" + Loc.T(_def.hint) + "</color>";
         }
 
         System.Collections.IEnumerator FinishLater(string result, float seconds)
@@ -622,7 +623,7 @@ namespace LastTranslator.Puzzle
         {
             var b = Instantiate(optionTemplate, optionContainer);
             b.gameObject.SetActive(true);
-            b.GetComponentInChildren<TMP_Text>().text = text;
+            b.GetComponentInChildren<TMP_Text>().text = Loc.Rich(text);
             b.onClick.AddListener(() => onClick());
             _spawned.Add(b);
             return b;

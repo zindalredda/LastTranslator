@@ -1,4 +1,5 @@
 using System;
+using LastTranslator.Localization;
 using System.Collections.Generic;
 using LastTranslator.Story;
 using TMPro;
@@ -102,20 +103,20 @@ namespace LastTranslator.UI
                 if (bg != null && !has) bg.color = new Color(bg.color.r, bg.color.g, bg.color.b, bg.color.a * 0.5f);
                 _spawned.Add(card.gameObject);
             }
-            heading.text = $"엔딩 기록  <size=60%><color=#3FD1C4>{seen} / {Endings.Length}</color></size>";
+            heading.text = Loc.T("엔딩 기록") + $"  <size=60%><color=#3FD1C4>{seen} / {Endings.Length}</color></size>";
         }
 
         static string Seen(Info e)
         {
             var at = MetaProgress.EndingSeenAt(e.Id);
-            string date = at.HasValue ? $"  <size=75%><color=#8A949E>처음 본 날 {at.Value:yyyy.MM.dd}</color></size>" : "";
+            string date = at.HasValue ? "  <size=75%><color=#8A949E>" + Loc.F("처음 본 날 {0}", at.Value.ToString("yyyy.MM.dd")) + "</color></size>" : "";
             string mark = e.Id == "E" ? "  <size=75%><color=#E8C15A>진엔딩</color></size>" : "";
-            return $"<b>엔딩 {e.Id}. {e.Title}</b>{mark}{date}\n<size=85%><color=#C9CED4>{e.Summary}</color></size>";
+            return $"<b>{Loc.F("엔딩 {0}.", e.Id)} {Loc.T(e.Title)}</b>{mark}{date}\n<size=85%><color=#C9CED4>{Loc.T(e.Summary)}</color></size>";
         }
 
         static string Unseen(Info e, bool replay) =>
-            $"<color=#8A949E><b>엔딩 {e.Id}. ? ? ?</b></color>\n<size=85%><color=#6B757F>{e.Clue}</color></size>" +
-            (replay ? $"\n<size=78%><color=#3FD1C4>실마리</color>  <color=#9AA3AB>{e.Hint}</color></size>" : "");
+            $"<color=#8A949E><b>{Loc.F("엔딩 {0}.", e.Id)} ? ? ?</b></color>\n<size=85%><color=#6B757F>{Loc.T(e.Clue)}</color></size>" +
+            (replay ? $"\n<size=78%><color=#3FD1C4>{Loc.T("실마리")}</color>  <color=#9AA3AB>{Loc.T(e.Hint)}</color></size>" : "");
 
         static void SetHeight(RectTransform card, float h)
         {
@@ -129,12 +130,12 @@ namespace LastTranslator.UI
             string Row(bool ok, string text) =>
                 $"<color=#{(ok ? "3FD1C4" : "E0564B")}>{(ok ? "○" : "×")}</color>  <color=#{(ok ? "C9CED4" : "EDE6D6")}>{text}</color>";
             var sb = new System.Text.StringBuilder();
-            sb.Append($"<b>지난 회차</b>  <size=75%><color=#8A949E>엔딩 {r.ending}에 닿았다 · 엔딩 E까지</color></size>\n<size=78%>");
-            sb.Append(Row(r.resonance >= 8, $"코러스와 충분히 공명한다  (공명도 {r.resonance} / 8)")).Append("<space=2em>");
+            sb.Append($"<b>{Loc.T("지난 회차")}</b>  <size=75%><color=#8A949E>{Loc.F("엔딩 {0}에 닿았다 · 엔딩 E까지", r.ending)}</color></size>\n<size=78%>");
+            sb.Append(Row(r.resonance >= 8, Loc.F("코러스와 충분히 공명한다  (공명도 {0} / 8)", r.resonance))).Append("<space=2em>");
             sb.Append(Row(r.ego >= 10, "자기 이름을 잃지 않는다")).Append('\n');
-            sb.Append(Row(r.trust >= 1, $"사람들의 신뢰를 조금이라도 남긴다  (신뢰 {r.trust})")).Append("<space=2em>");
-            sb.Append(Row(r.distortion <= 1, $"번역을 바꿔 전한 건 한 번까지  ({r.distortion}번)")).Append('\n');
-            sb.Append(Row(r.father >= 3, $"아버지의 불빛에 답한다  ({r.father} / 3)")).Append("<space=2em>");
+            sb.Append(Row(r.trust >= 1, Loc.F("사람들의 신뢰를 조금이라도 남긴다  (신뢰 {0})", r.trust))).Append("<space=2em>");
+            sb.Append(Row(r.distortion <= 1, Loc.F("번역을 바꿔 전한 건 한 번까지  ({0}번)", r.distortion))).Append('\n');
+            sb.Append(Row(r.father >= 3, Loc.F("아버지의 불빛에 답한다  ({0} / 3)", r.father))).Append("<space=2em>");
             sb.Append(Row(r.heardThree, "세 번 깜빡임의 뜻을 듣는다"));
             sb.Append("</size>");
             return sb.ToString();

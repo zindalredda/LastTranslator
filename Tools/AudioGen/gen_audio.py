@@ -155,7 +155,24 @@ def trim_tail(x, thresh=1e-4):
     return x[: idx[-1] + 1] if len(idx) else x
 
 
-def write(path, x, peak=0.89, rms_cap=None, loop=False):
+# 반복 소리의 목표 음량 (RMS dBFS). 곡마다 들쭉날쭉하던 크기를 맞춘다 (v11).
+LOOP_LEVEL = {"BGM": -17.0, "Ambience": -20.0}
+
+
+def level(x, target_db, ceiling=0.94):
+    """RMS를 target_db에 맞추고, 넘치는 봉우리는 부드럽게 눌러 ceiling 아래로 둔다 (샘플마다라 반복 이음매가 그대로)."""
+    x = np.asarray(x, float)
+    r = np.sqrt(np.mean(x ** 2)) + 1e-12
+    x = x * (10 ** (target_db / 20) / r)
+    knee = ceiling * 0.8
+    over = np.abs(x) > knee
+    if np.any(over):
+        a = np.abs(x[over])
+        x[over] = np.sign(x[over]) * (knee + (ceiling - knee) * np.tanh((a - knee) / (ceiling - knee)))
+    return x
+
+
+def write(path, x, peak=0.89, rms_cap=None, loop=False, target_db=None):
     x = np.asarray(x, float)
     x = x - np.mean(x) if loop else x
     m = np.max(np.abs(x)) + 1e-12
@@ -164,6 +181,8 @@ def write(path, x, peak=0.89, rms_cap=None, loop=False):
         r = np.sqrt(np.mean(x ** 2))
         if r > rms_cap:
             x *= rms_cap / r
+    if target_db is not None:
+        x = level(x, target_db)
     if not loop:
         x = fade(x, 0.002, 0.03)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -759,7 +778,7 @@ def bgm_all():
 
 
 def main():
-    which = set(sys.argv[1:]) or {"sfx", "amb", "bgm"}
+    which = set(sys.argv[1:]) or {"sfx", "amb", "bgm"}  # "level": 음량만 맞추기
     if "sfx" in which:
         print("효과음")
         for k, x in sfx_all().items():
@@ -767,11 +786,22 @@ def main():
     if "amb" in which:
         print("환경음")
         for k, x in amb_all().items():
-            write(os.path.join(OUT, "Ambience", k + ".wav"), x, peak=0.7, loop=True)
+            write(os.path.join(OUT, "Ambience", k + ".wav"), x, peak=0.7, loop=True, target_db=LOOP_LEVEL["Ambience"])
     if "bgm" in which:
         print("음악")
         for k, x in bgm_all().items():
-            write(os.path.join(OUT, "BGM", k + ".wav"), x, peak=0.8, loop=True)
+            write(os.path.join(OUT, "BGM", k + ".wav"), x, peak=0.8, loop=True, target_db=LOOP_LEVEL["BGM"])
+    if "level" in which:
+        # 다시 만들지 않고 이미 있는 음악·환경음 파일의 음량만 맞춘다
+        print("음량 맞추기")
+        for folder, db in LOOP_LEVEL.items():
+            for name in sorted(os.listdir(os.path.join(OUT, folder))):
+                if not name.endswith(".wav"):
+                    continue
+                path = os.path.join(OUT, folder, name)
+                with wave.open(path, "rb") as w:
+                    data = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(float) / 32768
+                write(path, data, peak=np.max(np.abs(data)), loop=True, target_db=db)
 
 
 if __name__ == "__main__":

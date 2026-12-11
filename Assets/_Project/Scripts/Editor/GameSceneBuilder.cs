@@ -212,6 +212,8 @@ namespace LastTranslator.EditorTools
             Stretch(speakerText.rectTransform, new Vector2(40, 0), new Vector2(0, 0));
             var body = Text("Body", box.transform, 32, Paper, TextAlignmentOptions.TopLeft);
             Stretch(body.rectTransform, new Vector2(112, 36), new Vector2(-200, -84));
+            Scalable(speakerText);
+            Scalable(body, true);
             var indicator = Text("ContinueIndicator", box.transform, 26, Teal, TextAlignmentOptions.BottomRight);
             indicator.text = "▼";
             Place(indicator.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-30, 20), new Vector2(60, 40), new Vector2(1, 0));
@@ -253,6 +255,7 @@ namespace LastTranslator.EditorTools
             var choiceLabel = choiceTemplate.transform.Find("Label").GetComponent<TextMeshProUGUI>();
             choiceLabel.alignment = TextAlignmentOptions.MidlineLeft;
             Stretch(choiceLabel.rectTransform, new Vector2(78, 0), new Vector2(-24, 0));
+            Scalable(choiceLabel, true);
             var choiceIndex = Text("Index", choiceTemplate.transform, 20, Gray, TextAlignmentOptions.MidlineLeft);
             choiceIndex.text = "01";
             Place(choiceIndex.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(28, 0), new Vector2(44, 0), new Vector2(0, 0.5f));
@@ -380,6 +383,9 @@ namespace LastTranslator.EditorTools
             Stretch(title.rectTransform);
             title.alpha = 0;
             var screenFx = canvasGo.AddComponent<ScreenFx>();
+            // 영어: 화면 글자를 표대로 바꾸는 감시자 (표 en.json은 Tools/Localization/build_table.py가 만든다)
+            var localized = canvasGo.AddComponent<LastTranslator.Localization.LocalizedTexts>();
+            Set(localized, "english", AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Localization/en.json"));
 
             // 메뉴 (Stage 밖: 화면 진동에 흔들리지 않게, 맨 위에 그린다)
             hudMenu.transform.SetAsLastSibling(); // 화면 전체를 덮는 진행 버튼보다 위에서 눌리게
@@ -537,7 +543,7 @@ namespace LastTranslator.EditorTools
             var tagline = Text("Tagline", title.transform, 32, Gray, TextAlignmentOptions.TopLeft);
             tagline.font = _serif;
             tagline.text = "서로 완전히 이해하려면 나를 잃어야 하는가?";
-            Place(tagline.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -494), new Vector2(1000, 50), new Vector2(0, 1));
+            Place(tagline.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -494), new Vector2(900, 100), new Vector2(0, 1)); // 영어는 두 줄로 접힌다
             // 글자 메뉴: 위끝이 위에서 630
             var titleCol = VColumn("Buttons", title.transform, new Vector2(160, 150), 420, 8);
             var tContinue = MakeTextItem("Continue", titleCol, "이어하기", 32, 56);
@@ -550,7 +556,7 @@ namespace LastTranslator.EditorTools
             // 기록 묶음: 아래쪽에 가로 한 줄
             var extraRow = new GameObject("Records", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
             extraRow.SetParent(title.transform, false);
-            Place(extraRow, Vector2.zero, Vector2.zero, new Vector2(160, 84), new Vector2(1000, 44), Vector2.zero);
+            Place(extraRow, Vector2.zero, Vector2.zero, new Vector2(160, 84), new Vector2(1500, 44), Vector2.zero);
             var recRow = extraRow.GetComponent<HorizontalLayoutGroup>();
             recRow.spacing = 28;
             recRow.childAlignment = TextAnchor.MiddleLeft;
@@ -561,8 +567,15 @@ namespace LastTranslator.EditorTools
             var tPeople = MakeTextItem("People", extraRow, "인물 기록", 24, 44, 160);
             var tArchive = MakeTextItem("Archive", extraRow, "설정 자료집", 24, 44, 260);
             tArchive.GetComponentInChildren<TextMeshProUGUI>().richText = true;
+            var tCredits = MakeTextItem("Credits", extraRow, "만든 이", 24, 44, 120);
+            foreach (var item in new[] { tEndings, tLexicon, tPeople, tArchive, tCredits })
+            {
+                var fit = item.gameObject.AddComponent<FitLabelWidth>(); // 영어로 바뀌면 글 길이에 맞춰 넓어진다
+                Set(fit, "label", item.GetComponentInChildren<TextMeshProUGUI>());
+            }
             var ver = Text("Version", title.transform, 18, Gray, TextAlignmentOptions.BottomLeft);
-            ver.text = "v" + PlayerSettings.bundleVersion.Replace("(Alpha)", " alpha");
+            ver.text = "v" + BuildSetup.FullVersion.Replace(" (", " ").Replace(")", "").ToLowerInvariant();
+            ver.gameObject.AddComponent<VersionLabel>(); // 실행 중에는 빌드된 버전으로 다시 적는다
             ver.characterSpacing = 6;
             Place(ver.rectTransform, Vector2.zero, Vector2.zero, new Vector2(160, 40), new Vector2(600, 30), Vector2.zero);
             var note = Text("Note", title.transform, 22, Teal, TextAlignmentOptions.BottomRight);
@@ -705,6 +718,7 @@ namespace LastTranslator.EditorTools
             var aBody = Text("Body", aViewport, 27, Paper, TextAlignmentOptions.TopLeft);
             aBody.richText = true;
             aBody.lineSpacing = 12;
+            Scalable(aBody);
             aBody.rectTransform.anchorMin = new Vector2(0, 1);
             aBody.rectTransform.anchorMax = new Vector2(1, 1);
             aBody.rectTransform.pivot = new Vector2(0.5f, 1);
@@ -743,6 +757,7 @@ namespace LastTranslator.EditorTools
             var blBody = Text("Body", blViewport, 27, Paper, TextAlignmentOptions.TopLeft);
             blBody.richText = true;
             blBody.lineSpacing = 8;
+            Scalable(blBody);
             blBody.rectTransform.anchorMin = new Vector2(0, 1);
             blBody.rectTransform.anchorMax = new Vector2(1, 1);
             blBody.rectTransform.pivot = new Vector2(0.5f, 1);
@@ -886,6 +901,7 @@ namespace LastTranslator.EditorTools
             Set(menus, "backlog", backlogView);
             Set(menus, "people", peopleView);
             Set(menus, "titleArchive", tArchive);
+            Set(menus, "titleCredits", tCredits);
             Set(menus, "titleEndless", tEndless);
             Set(menus, "archive", archiveView);
             Set(menus, "lexicon", lexiconView);
@@ -1309,6 +1325,16 @@ namespace LastTranslator.EditorTools
             rt.pivot = pivot ?? (anchorMin == anchorMax ? anchorMin : new Vector2(0.5f, 0.5f));
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
+        }
+
+        /// <summary>설정의 글자 크기를 따르게 한다 (TextScale). shrink면 넘칠 때 줄인다.</summary>
+        static void Scalable(TMP_Text t, bool shrink = false)
+        {
+            var s = t.gameObject.AddComponent<TextScale>();
+            s.shrinkToFit = shrink;
+            var so = new SerializedObject(s);
+            so.FindProperty("baseSize").floatValue = t.fontSize;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void Set(Object target, string field, Object value)

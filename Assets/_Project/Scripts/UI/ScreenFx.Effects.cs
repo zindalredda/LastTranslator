@@ -165,7 +165,7 @@ namespace LastTranslator.UI
             t.color = c;
             t.alignment = align;
             t.raycastTarget = false;
-            t.text = s;
+            t.text = LastTranslator.Localization.Loc.Rich(s);
             return t;
         }
 
@@ -706,7 +706,8 @@ namespace LastTranslator.UI
                 "<color=#8A949E>만든 사람</color>\n" + maker + "\n\n" +
                 "<color=#8A949E>이야기 · 퍼즐 · 그림 · 소리</color>\n" + maker + "\n\n" +
                 "<color=#8A949E>엔진</color>\nUnity\n\n" +
-                "<color=#8A949E>대본 언어</color>\nink (inkle)\n\n\n" +
+                "<color=#8A949E>대본 언어</color>\nink (inkle)\n\n" +
+                "<color=#8A949E>글꼴</color>\nNoto Sans KR · Noto Serif KR (Adobe · Google, OFL)\n\n\n" +
                 "끝까지 들어 주셔서 고맙습니다.";
             var roll = Txt(body, 34, Paper, new Vector2(0, -900), new Vector2(1200, 1400), TextAlignmentOptions.Top, serif: true);
             for (float t = 0; t < 26f; t += Time.deltaTime)

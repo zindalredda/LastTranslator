@@ -1,4 +1,5 @@
 using System;
+using LastTranslator.Localization;
 using System.Collections.Generic;
 using LastTranslator.Story;
 using TMPro;
@@ -61,7 +62,7 @@ namespace LastTranslator.UI
             for (int i = met; i < People.All.Length; i++)
                 AddCard("<color=#6B757F><b>? ? ?</b></color>", false);
 
-            heading.text = $"인물 기록  <size=60%><color=#3FD1C4>{met} / {People.All.Length}</color></size>";
+            heading.text = Loc.T("인물 기록") + $"  <size=60%><color=#3FD1C4>{met} / {People.All.Length}</color></size>";
         }
 
         void AddCard(string text, bool known)

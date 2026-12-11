@@ -53,7 +53,7 @@ namespace LastTranslator.UI
                 _pos = rt.anchoredPosition;
                 _size = rt.sizeDelta;
                 _scale = rt.localScale;
-                if (text != null) _font = text.fontSize;
+                if (text != null) _font = TextScale.BaseOf(text);
                 if (le != null) _pref = le.preferredHeight;
                 if (vlg != null) _spacing = vlg.spacing;
                 if (grid != null) _cols = grid.constraintCount;
@@ -68,7 +68,7 @@ namespace LastTranslator.UI
                 rt.anchoredPosition = _pos;
                 rt.sizeDelta = _size;
                 rt.localScale = _scale;
-                if (text != null) text.fontSize = _font;
+                if (text != null) TextScale.Set(text, _font);
                 if (le != null) le.preferredHeight = _pref;
                 if (vlg != null) vlg.spacing = _spacing;
                 if (grid != null) grid.constraintCount = _cols;
@@ -84,7 +84,7 @@ namespace LastTranslator.UI
                 rt.anchoredPosition = anchoredPosition;
                 rt.sizeDelta = sizeDelta;
             }
-            if (fontSize > 0f && text != null) text.fontSize = fontSize;
+            if (fontSize > 0f && text != null) TextScale.Set(text, fontSize);
             if (preferredHeight > 0f && le != null) le.preferredHeight = preferredHeight;
             if (spacing >= 0f && vlg != null) vlg.spacing = spacing;
             if (gridColumns > 0 && grid != null) grid.constraintCount = gridColumns;

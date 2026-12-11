@@ -142,7 +142,121 @@ namespace LastTranslator.Tests
             }
         }
 
+        /// <summary>
+        /// 대본이 바뀐 세이브는 장면(knot) 첫 줄 직후 상태로 돌린 뒤 장면 처음부터 다시 돈다 (StoryRunner.BeginAtKnot).
+        /// 그렇게 다시 돌아도 첫 줄이 같고, 게이지·플래그가 한 번 더 오르지 않아야 한다.
+        /// 장면 첫 줄 앞에 "~ x = x + 1" 같은 코드를 두면 여기서 걸린다.
+        /// </summary>
+        [Test]
+        public void KnotRestartKeepsGauges()
+        {
+            var json = File.ReadAllText(JsonPath);
+            Ink.Runtime.Story Make()
+            {
+                var st = new Ink.Runtime.Story(json) { allowExternalFunctionFallbacks = true };
+                st.BindExternalFunction("in_game", () => true, true);
+                st.BindExternalFunction("replay", () => false, true);
+                st.BindExternalFunction("seen_ending", (string id) => false, true);
+                return st;
+            }
+            Dictionary<string, string> Vars(Ink.Runtime.Story st)
+            {
+                var d = new Dictionary<string, string>();
+                foreach (string name in st.variablesState) d[name] = st.variablesState[name]?.ToString();
+                return d;
+            }
+            var rng = new System.Random(23);
+            var seen = new HashSet<string>();
+            for (int run = 0; run < 30; run++)
+            {
+                var story = Make();
+                string knot = "";
+                for (int steps = 0; steps < 400; steps++)
+                {
+                    while (story.canContinue)
+                    {
+                        string line = story.Continue();
+                        // StoryRunner.TrackKnot과 같은 규칙
+                        if (story.state.callstackDepth == 1)
+                        {
+                            string path = story.state.currentPathString;
+                            if (string.IsNullOrEmpty(path) && story.currentChoices.Count > 0) path = story.currentChoices[0].sourcePath;
+                            if (!string.IsNullOrEmpty(path) && char.IsLetter(path[0]))
+                            {
+                                int dot = path.IndexOf('.');
+                                string k = dot < 0 ? path : path.Substring(0, dot);
+                                if (k != knot)
+                                {
+                                    knot = k;
+                                    if (seen.Add(k))
+                                    {
+                                        var copy = Make();
+                                        copy.state.LoadJson(story.state.ToJson());
+                                        var before = Vars(copy);
+                                        copy.ChoosePathString(k);
+                                        string again = copy.Continue();
+                                        Assert.AreEqual(line.Trim(), again.Trim(), $"장면 {k}: 다시 시작한 첫 줄이 다름");
+                                        var after = Vars(copy);
+                                        foreach (var kv in before)
+                                            Assert.AreEqual(kv.Value, after[kv.Key], $"장면 {k}: 다시 시작하면 {kv.Key}가 바뀜 (첫 줄 앞의 코드를 첫 줄 뒤로)");
+                                    }
+                                }
+                            }
+                        }
+                        Feed(story);
+                    }
+                    if (story.currentChoices.Count == 0) break;
+                    story.ChooseChoiceIndex(rng.Next(story.currentChoices.Count));
+                }
+            }
+            Assert.Greater(seen.Count, 40, "확인한 장면이 너무 적음");
+        }
+
         /// <summary>퍼즐·입력 태그에 늘 같은 답을 넣는다 (두 이야기가 같은 길로 가게).</summary>
+        /// <summary>
+        /// 영어 표(en.json)가 대본을 덮는다: 무작위로 여러 판을 돌며 나오는 대사, 선택지, 화자 이름 가운데
+        /// 한글이 있는 것은 모두 표에 있어야 한다. 빠졌다면 Tools/Localization/extract.py → en/*.json → build_table.py.
+        /// </summary>
+        [Test]
+        public void EnglishTableCoversScript()
+        {
+            var table = JsonUtility.FromJson<LocTable>(File.ReadAllText("Assets/_Project/Localization/en.json"));
+            var en = new HashSet<string>(table.entries.Select(e => e.ko));
+            var hangul = new Regex("[\uAC00-\uD7A3]");
+            var missing = new SortedSet<string>();
+            void Check(string text)
+            {
+                if (string.IsNullOrWhiteSpace(text) || !hangul.IsMatch(text)) return;
+                if (!en.Contains(text) && !en.Contains(text.Trim())) missing.Add(text.Trim());
+            }
+            var json = File.ReadAllText(JsonPath);
+            var rng = new System.Random(5);
+            for (int run = 0; run < 80; run++)
+            {
+                var story = new Ink.Runtime.Story(json) { allowExternalFunctionFallbacks = true };
+                story.BindExternalFunction("in_game", () => true, true);
+                story.BindExternalFunction("replay", () => false, true);
+                story.BindExternalFunction("seen_ending", (string id) => false, true);
+                for (int steps = 0; steps < 400; steps++)
+                {
+                    while (story.canContinue)
+                    {
+                        Check(story.Continue());
+                        foreach (var tag in story.currentTags)
+                            if (tag.StartsWith("speaker:") || tag.StartsWith("title:")) Check(tag.Substring(tag.IndexOf(':') + 1).Trim());
+                        Feed(story);
+                    }
+                    if (story.currentChoices.Count == 0) break;
+                    foreach (var c in story.currentChoices) Check(c.text);
+                    story.ChooseChoiceIndex(rng.Next(story.currentChoices.Count));
+                }
+            }
+            Assert.IsEmpty(missing, "영어 표에 없는 대본 글:\n" + string.Join("\n", missing.Take(40)));
+        }
+
+        [Serializable] class LocTable { public LocEntry[] entries; }
+        [Serializable] class LocEntry { public string ko; public string en; }
+
         static void Feed(Ink.Runtime.Story st)
         {
             foreach (var tag in st.currentTags)

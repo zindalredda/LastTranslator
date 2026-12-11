@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using LastTranslator.Core;
+using LastTranslator.Localization;
 using LastTranslator.Puzzle;
 using LastTranslator.Save;
 using LastTranslator.Sound;
@@ -95,8 +96,8 @@ namespace LastTranslator.Game
             runner.StoryEnded += OnEnded;
             puzzle.Completed += r => { if (_endless) OnEndlessResult(r); else runner.CompletePuzzle(r); };
             puzzle.LexiconRequested += u => { if (menus != null) menus.OpenLexiconOverPuzzle(u, puzzle.ShownA, blind: _endless); };
-            runner.WordsLearned += n => { if (menus != null) menus.Toast($"공명어 도감에 새 어휘 {n}개가 기록되었다."); };
-            puzzle.Learned += n => { if (menus != null) menus.Toast($"공명어 도감에 새 어휘 {n}개가 기록되었다."); };
+            runner.WordsLearned += n => { if (menus != null) menus.Toast(Loc.F("공명어 도감에 새 어휘 {0}개가 기록되었다.", n)); };
+            puzzle.Learned += n => { if (menus != null) menus.Toast(Loc.F("공명어 도감에 새 어휘 {0}개가 기록되었다.", n)); };
             advanceButton.onClick.AddListener(Advance);
             _hud = FindAnyObjectByType<HudView>(FindObjectsInactive.Include);
             _ego = FindAnyObjectByType<EgoBandPresenter>(FindObjectsInactive.Include);
@@ -119,6 +120,8 @@ namespace LastTranslator.Game
             ResetView();
             if (sound != null) sound.BeginStory();
             InGame = SaveSystem.Load(runner, slot);
+            if (InGame && SaveSystem.LastLoadRestartedScene && menus != null)
+                menus.Toast("게임이 업데이트되어, 저장한 장면의 처음부터 이어 갑니다.");
             return InGame;
         }
 
@@ -241,7 +244,7 @@ namespace LastTranslator.Game
             if (_titlePending)
             {
                 _titlePending = false;
-                screenFx.ShowTitle(text);
+                screenFx.ShowTitle(Loc.T(text));
                 _autoHoldUntil = Time.unscaledTime + 3.2f; // 제목 카드가 사라질 때까지 자동 진행을 쉰다
                 return;
             }
@@ -249,9 +252,11 @@ namespace LastTranslator.Game
             _lineWasRead = MetaProgress.IsRead(line);
             MetaProgress.MarkRead(line);
             string shown = ResolveSpeaker(speaker); // "여기"로 흔들리는 건 무작위라 한 번만 정한다
-            dialogue.Show(People.Nameplate(shown), text);
+            // 읽음 기록과 세이브는 한국어 원문으로, 화면에는 고른 언어로 (Loc)
+            string lineText = Loc.T(text);
+            dialogue.Show(Loc.Rich(People.Nameplate(shown)), lineText);
             dialogue.ShowPortrait(People.PortraitOf(speaker));
-            Backlog.AddLine(shown, text);
+            Backlog.AddLine(Loc.T(shown), lineText);
         }
 
         void OnChoices(List<Ink.Runtime.Choice> list)
@@ -273,10 +278,10 @@ namespace LastTranslator.Game
             }
 
             AutoSave();
-            choices.Show(visible.Select(i => list[i].text.Trim()).ToList(), k =>
+            choices.Show(visible.Select(i => Loc.T(list[i].text.Trim())).ToList(), k =>
             {
                 StopCountdown();
-                Backlog.AddChoice(list[visible[k]].text.Trim());
+                Backlog.AddChoice(Loc.T(list[visible[k]].text.Trim()));
                 runner.Choose(visible[k]);
             });
             if (timeoutIndex >= 0) _countdown = StartCoroutine(Countdown(seconds * GameSettings.TimerScale, timeoutIndex));
@@ -368,7 +373,7 @@ namespace LastTranslator.Game
         void NextEndless()
         {
             int best = Mathf.Max(MetaProgress.EndlessBest, _streak);
-            string status = $"연속 해독 <color=#E8C15A>{_streak}</color>   ·   최고 {best}\n" +
+            string status = Loc.F("연속 해독 <color=#E8C15A>{0}</color>   ·   최고 {1}", _streak, best) + "\n" +
                             "<size=85%><color=#C9CED4>도감은 노트가 지금 울림과 같은지 알려 주지 않는다. 한 번 틀리면 끝난다.</color></size>";
             var def = EndlessPuzzles.Make(_streak, _rng, status, out _endlessAnswer);
             dialogue.Show("", "");
@@ -385,10 +390,10 @@ namespace LastTranslator.Game
             }
             bool record = MetaProgress.RecordEndless(_streak);
             string head = result == EndlessPuzzles.Quit ? "해독을 멈췄다." : "울림이 끊겼다.";
-            dialogue.Show("", $"{head} 들어온 말은 \"{_endlessAnswer}\"였다.\n" +
-                              $"연속 해독 {_streak}" + (record ? "  <color=#E8C15A>새 최고 기록</color>" : $"   ·   최고 {MetaProgress.EndlessBest}"));
+            dialogue.Show("", Loc.T(head) + " " + Loc.F("들어온 말은 \"{0}\"였다.", Loc.T(_endlessAnswer)) + "\n" +
+                              Loc.F("연속 해독 {0}", _streak) + (record ? "  <color=#E8C15A>" + Loc.T("새 최고 기록") + "</color>" : Loc.F("   ·   최고 {0}", MetaProgress.EndlessBest)));
             dialogue.CompleteTyping();
-            choices.Show(new List<string> { "다시 해독한다", "시작 화면으로" }, k =>
+            choices.Show(new List<string> { Loc.T("다시 해독한다"), Loc.T("시작 화면으로") }, k =>
             {
                 if (k == 0) StartEndless();
                 else

@@ -30,6 +30,7 @@ namespace LastTranslator.Glyphs
         float _alphaA = 1f, _alphaB = 1f;
         Color _toneColor;
         Image _halo;
+        Image _mark; // 결 모양 (ToneShapes)
         bool _coresCached;
         Vector2 _aPos, _bPos;
 
@@ -155,6 +156,9 @@ namespace LastTranslator.Glyphs
                 coreA.rectTransform.localScale = coreB.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, SplitScale, k);
             }
             var c = _toneColor;
+            if (_mark == null) _mark = ToneShapes.MakeMark(trembleTarget, Mathf.Clamp(size * 0.24f, 18f, 40f));
+            else _mark.rectTransform.sizeDelta = Vector2.one * Mathf.Clamp(size * 0.24f, 18f, 40f);
+            ToneShapes.Refresh(_mark, coreA.sprite == null ? Tone.None : _tone, c, 0.95f);
             coreA.color = new Color(c.r, c.g, c.b, _alphaA * p.Alpha);
             coreB.color = new Color(c.r, c.g, c.b, _alphaB * p.Alpha);
             if (_halo != null)

@@ -28,6 +28,8 @@ namespace LastTranslator.UI
         readonly List<Button> _tabs = new List<Button>();
         int _current;
         Action _onBack;
+        IReadOnlyList<Archive.Section> _sections = Archive.Sections;
+        IReadOnlyList<Archive.Section> _built;
 
         public bool IsOpen => gameObject.activeSelf;
 
@@ -37,12 +39,21 @@ namespace LastTranslator.UI
             backButton.onClick.AddListener(Back);
         }
 
-        public void Show(Action onBack)
+        public void Show(Action onBack) =>
+            Show(onBack, Archive.Sections, "설정 자료집  <size=60%><color=#E8C15A>모든 엔딩을 본 사람에게</color></size>");
+
+        /// <summary>같은 화면으로 다른 글 묶음(만든 이와 라이선스 등)을 연다.</summary>
+        public void Show(Action onBack, IReadOnlyList<Archive.Section> sections, string title)
         {
             _onBack = onBack;
             gameObject.SetActive(true);
-            if (_tabs.Count == 0) BuildTabs();
-            heading.text = "설정 자료집  <size=60%><color=#E8C15A>모든 엔딩을 본 사람에게</color></size>";
+            if (_built != sections)
+            {
+                _sections = sections;
+                BuildTabs();
+                _current = 0;
+            }
+            heading.text = title;
             Select(_current);
         }
 
@@ -58,17 +69,20 @@ namespace LastTranslator.UI
         {
             var kb = Keyboard.current;
             if (kb == null) return;
-            if (kb.downArrowKey.wasPressedThisFrame) Select(Mathf.Min(_current + 1, Archive.Sections.Count - 1));
+            if (kb.downArrowKey.wasPressedThisFrame) Select(Mathf.Min(_current + 1, _sections.Count - 1));
             else if (kb.upArrowKey.wasPressedThisFrame) Select(Mathf.Max(_current - 1, 0));
         }
 
         void BuildTabs()
         {
-            for (int i = 0; i < Archive.Sections.Count; i++)
+            foreach (var t in _tabs) Destroy(t.gameObject);
+            _tabs.Clear();
+            _built = _sections;
+            for (int i = 0; i < _sections.Count; i++)
             {
                 var b = Instantiate(tabTemplate, tabContainer);
                 b.gameObject.SetActive(true);
-                b.GetComponentInChildren<TMP_Text>().text = Archive.Sections[i].Title;
+                b.GetComponentInChildren<TMP_Text>().text = _sections[i].Title;
                 int index = i;
                 b.onClick.AddListener(() => Select(index));
                 _tabs.Add(b);
@@ -78,7 +92,7 @@ namespace LastTranslator.UI
         void Select(int index)
         {
             _current = index;
-            var s = Archive.Sections[index];
+            var s = _sections[index];
             body.text = $"<size=125%><b>{s.Title}</b></size>\n\n{s.Body}";
             for (int i = 0; i < _tabs.Count; i++)
             {
