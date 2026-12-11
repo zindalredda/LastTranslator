@@ -9,8 +9,8 @@
 |---|---|---|
 | 앱 ID | `com.s2agu.lasttranslator` | `BuildSetup.AppId` (한 번 올리면 못 바꾼다) |
 | 앱 이름 | 마지막 번역가 | `BuildSetup.AppName` |
-| 버전 이름 | `0.0.1v11 (Alpha)` | `BuildSetup.Version`, `Release`, `Stage` |
-| 버전 코드 | 11 | `BuildSetup.Release` (올릴 때마다 1씩 올린다) |
+| 버전 이름 | `0.1.0v1 (Beta)` | `BuildSetup.Version`, `Release`, `Stage` |
+| 버전 코드 | 101 | `BuildSetup.AndroidCode` = 100 + `Release` (올릴 때마다 `Release`를 1씩 올린다) |
 | 대상 SDK | 설치된 가장 높은 API | `BuildSetup.Apply` |
 | 아키텍처 | ARM64, IL2CPP | `BuildSetup.Apply` |
 

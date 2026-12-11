@@ -17,12 +17,12 @@ namespace LastTranslator.EditorTools
         const string GameScene = "Assets/_Project/Scenes/Game.unity";
 
         // ── 버전과 앱 정보: 빌드할 때마다 여기서 PlayerSettings에 넣는다 ──
-        // 릴리스 이름(v0.0.1v11-alpha)과 게임 화면 표시(v0.0.1v11 alpha)가 같은 번호를 쓴다.
+        // 릴리스 이름(v0.1.0v1-beta)과 게임 화면 표시(v0.1.0v1 beta)가 같은 번호를 쓴다.
         // 새 버전을 낼 때 Release와 AndroidCode를 함께 1씩 올린다 (안드로이드는 코드가 커야 업데이트로 깔린다).
-        public const string Version = "0.0.1";
-        public const int Release = 11;
-        public const string Stage = "Alpha";
-        public const int AndroidCode = Release;
+        public const string Version = "0.1.0";
+        public const int Release = 1;
+        public const string Stage = "Beta";
+        public const int AndroidCode = 100 + Release; // 베타는 100번대: 알파 마지막(11)보다 커야 업데이트로 깔린다
         public const string AppId = "com.s2agu.lasttranslator";
         public const string AppName = "마지막 번역가";
         public static string FullVersion => $"{Version}v{Release} ({Stage})";

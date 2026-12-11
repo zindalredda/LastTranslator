@@ -43,6 +43,8 @@ namespace LastTranslator.Glyphs
         float _splitStart = -1f;
         bool _canSplit;
 
+        const float MarkAnchor = 0.8f; // 결 모양 자리 (문양 상자 기준, 0.5가 가운데)
+
         void Awake() => _basePos = trembleTarget.anchoredPosition;
 
         public void Show(Utterance u)
@@ -156,7 +158,13 @@ namespace LastTranslator.Glyphs
                 coreA.rectTransform.localScale = coreB.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, SplitScale, k);
             }
             var c = _toneColor;
-            if (_mark == null) _mark = ToneShapes.MakeMark(trembleTarget, Mathf.Clamp(size * 0.24f, 18f, 40f));
+            if (_mark == null)
+            {
+                _mark = ToneShapes.MakeMark(trembleTarget, Mathf.Clamp(size * 0.24f, 18f, 40f));
+                // 상자 모서리는 문양 그림보다 한참 바깥이라 옆 버튼을 덮는다: 문양 테두리 바로 오른쪽 위에 붙인다
+                _mark.rectTransform.anchorMin = _mark.rectTransform.anchorMax = new Vector2(MarkAnchor, MarkAnchor);
+                _mark.rectTransform.anchoredPosition = Vector2.zero;
+            }
             else _mark.rectTransform.sizeDelta = Vector2.one * Mathf.Clamp(size * 0.24f, 18f, 40f);
             ToneShapes.Refresh(_mark, coreA.sprite == null ? Tone.None : _tone, c, 0.95f);
             coreA.color = new Color(c.r, c.g, c.b, _alphaA * p.Alpha);
