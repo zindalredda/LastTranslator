@@ -25,6 +25,40 @@ namespace LastTranslator.Story
             public int endlessBest;                                // 무한 해독 최고 연속 기록
             public List<int> read = new List<int>();               // 읽은 대사 (LineHash). 건너뛰기용
             public RunSummary lastRun = new RunSummary();           // 가장 최근에 끝낸 회차 (엔딩 기록의 실마리용)
+            public List<ChapterStart> chapterStarts = new List<ChapterStart>(); // 장마다 가장 최근 회차가 그 장에 들어선 순간 (장 선택)
+            public List<BranchNode> branches = new List<BranchNode>();          // 지나온 갈림길 (갈림길 흐름도)
+        }
+
+        /// <summary>한 장의 첫머리. 장 선택에서 여기부터 새 회차를 시작한다 (StoryRunner.BeginAtKnot).</summary>
+        [Serializable]
+        public sealed class ChapterStart
+        {
+            public int chapter;
+            public string knot = "";   // "ch2_start"
+            public string state = "";  // 그 장면 첫 줄을 꺼낸 직후의 Ink 상태
+            public string scriptHash = "";
+            public long ticks;
+            public int resonance, trust;
+        }
+
+        /// <summary>선택지가 둘 이상인 갈림길 하나. 처음 지날 때 남기고, 다른 선택지가 보이면 더한다.</summary>
+        [Serializable]
+        public sealed class BranchNode
+        {
+            public string id = "";      // 선택지 묶음의 Ink 경로 (첫 선택지 sourcePath의 부모)
+            public int chapter;
+            public int order;           // 장 안에서의 차례 (장면 순서 × 1000 + 장면 안에서 처음 본 차례)
+            public string prompt = "";  // 선택지 바로 앞 대사 (한국어 원문)
+            public List<BranchOption> options = new List<BranchOption>();
+        }
+
+        [Serializable]
+        public sealed class BranchOption
+        {
+            public string path = "";    // 선택지가 이어지는 Ink 경로 (방문 기록으로 골랐는지 안다)
+            public string text = "";    // 선택지 글 (한국어 원문)
+            public bool taken;          // 어느 회차에서든 고른 적이 있다
+            public string endings = ""; // 이 길을 고른 회차가 닿은 엔딩 글자들 ("AC")
         }
 
         /// <summary>100% 클리어: 엔딩 A~E를 모두 봤다. 설정 자료집이 열린다.</summary>
@@ -168,6 +202,113 @@ namespace LastTranslator.Story
             return new DateTime(D.endingTicks[i]);
         }
 
+        // ── 장 선택 ─────────────────────────────
+
+        /// <summary>그 장의 첫머리 기록. 아직 닿지 않았으면 null.</summary>
+        public static ChapterStart ChapterStartOf(int chapter) => D.chapterStarts.Find(c => c.chapter == chapter);
+
+        /// <summary>장 선택이 열렸는가: 엔딩을 하나라도 봤다.</summary>
+        public static bool ChapterSelectUnlocked => D.endings.Count > 0;
+
+        /// <summary>이 회차가 장 첫머리에 들어섰다. 같은 장의 예전 기록을 덮어쓴다.</summary>
+        public static void RecordChapterStart(int chapter, string knot, string state, string scriptHash, Core.GameState s)
+        {
+            if (chapter <= 0 || string.IsNullOrEmpty(knot) || string.IsNullOrEmpty(state)) return;
+            D.chapterStarts.RemoveAll(c => c.chapter == chapter);
+            D.chapterStarts.Add(new ChapterStart
+            {
+                chapter = chapter, knot = knot, state = state, scriptHash = scriptHash ?? "", ticks = DateTime.Now.Ticks,
+                resonance = s != null ? s.Resonance : 0, trust = s != null ? s.Trust : 0,
+            });
+            D.chapterStarts.Sort((a, b) => a.chapter.CompareTo(b.chapter));
+            Save();
+        }
+
+        // ── 갈림길 ─────────────────────────────
+
+        public static IReadOnlyList<BranchNode> Branches => D.branches;
+
+        public static IEnumerable<BranchNode> BranchesOf(int chapter)
+        {
+            var list = D.branches.FindAll(b => b.chapter == chapter);
+            list.Sort((a, b) => a.order.CompareTo(b.order));
+            return list;
+        }
+
+        /// <summary>선택지가 보였다. 처음 보는 갈림길이면 남기고, 처음 보는 선택지면 더한다.
+        /// options는 (path, text) 쌍. 둘 미만이면 갈림길이 아니라서 남기지 않는다.</summary>
+        public static void SeeBranch(string id, int chapter, int knotIndex, string prompt, IList<(string path, string text)> options)
+        {
+            if (string.IsNullOrEmpty(id) || options == null || options.Count < 2) return;
+            var node = D.branches.Find(b => b.id == id);
+            bool dirty = false;
+            if (node == null)
+            {
+                int inKnot = D.branches.FindAll(b => b.order / 1000 == knotIndex).Count;
+                node = new BranchNode { id = id, chapter = chapter, order = knotIndex * 1000 + Math.Min(inKnot, 999), prompt = prompt ?? "" };
+                D.branches.Add(node);
+                dirty = true;
+            }
+            foreach (var (path, text) in options)
+            {
+                if (string.IsNullOrEmpty(path)) continue;
+                var old = node.options.Find(o => o.path == path);
+                if (old == null)
+                {
+                    node.options.Add(new BranchOption { path = path, text = text ?? "" });
+                    dirty = true;
+                }
+                else if (!string.IsNullOrEmpty(text) && old.text != text)
+                {
+                    old.text = text; // 대본에서 선택지 글을 고쳤다
+                    dirty = true;
+                }
+            }
+            if (!string.IsNullOrEmpty(prompt) && node.prompt != prompt)
+            {
+                node.prompt = prompt;
+                dirty = true;
+            }
+            if (dirty) Save();
+        }
+
+        /// <summary>선택지를 골랐다.</summary>
+        public static void TakeBranch(string path)
+        {
+            foreach (var b in D.branches)
+                foreach (var o in b.options)
+                    if (o.path == path && !o.taken)
+                    {
+                        o.taken = true;
+                        Save();
+                        return;
+                    }
+        }
+
+        /// <summary>엔딩에 닿았다: 이 회차가 지나온 선택지마다(visited가 판단) 엔딩 글자를 붙인다.</summary>
+        public static void CreditEnding(string ending, Func<string, bool> visited)
+        {
+            if (string.IsNullOrEmpty(ending) || visited == null) return;
+            bool dirty = false;
+            foreach (var b in D.branches)
+                foreach (var o in b.options)
+                {
+                    bool v;
+                    try { v = visited(o.path); }
+                    catch { v = false; } // 대본이 바뀌어 없어진 경로
+                    if (!v) continue;
+                    if (!o.taken) { o.taken = true; dirty = true; }
+                    if (o.endings.IndexOf(ending, StringComparison.Ordinal) < 0)
+                    {
+                        var chars = (o.endings + ending).ToCharArray();
+                        Array.Sort(chars);
+                        o.endings = new string(chars);
+                        dirty = true;
+                    }
+                }
+            if (dirty) Save();
+        }
+
         // ── 공명어 도감 ─────────────────────────────
 
         public static int WordCount => D.words.Count;
@@ -226,7 +367,8 @@ namespace LastTranslator.Story
         public static void Overwrite(IEnumerable<string> endings)
         {
             var words = D.words;
-            _data = new Data { endings = new List<string>(endings), words = words, people = D.people, coached = D.coached, endlessBest = D.endlessBest };
+            _data = new Data { endings = new List<string>(endings), words = words, people = D.people, coached = D.coached, endlessBest = D.endlessBest,
+                               read = D.read, chapterStarts = D.chapterStarts, branches = D.branches };
             foreach (var _ in _data.endings) _data.endingTicks.Add(DateTime.Now.Ticks);
             Save();
         }

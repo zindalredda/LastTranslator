@@ -7567,6 +7567,118 @@
 {
 "ko": "{0}장",
 "en": "Ch. {0}"
+},
+{
+"ko": "장 선택",
+"en": "Chapter Select"
+},
+{
+"ko": "갈림길 보기",
+"en": "View Branches"
+},
+{
+"ko": "끝낸 장을 그 장 첫머리부터 다시 시작한다. 오른쪽은 그 장에서 지나온 갈림길과, 그 길 뒤에 본 엔딩.",
+"en": "Restart a chapter you have reached from its opening. On the right: the branches you passed in that chapter, and the endings you saw after each path."
+},
+{
+"ko": "<color=#3FD1C4>●</color> 고른 길    <color=#6B757F>○</color> 아직 안 고른 길    <color=#E8C15A>[A]</color> 그 길 뒤에 본 엔딩",
+"en": "<color=#3FD1C4>●</color> Taken    <color=#6B757F>○</color> Not yet taken    <color=#E8C15A>[A]</color> Ending seen after it"
+},
+{
+"ko": "고른 길",
+"en": "Taken"
+},
+{
+"ko": "아직 안 고른 길",
+"en": "Not yet taken"
+},
+{
+"ko": "그 길 뒤에 본 엔딩",
+"en": "Ending seen after it"
+},
+{
+"ko": "2장부터 다시 시작",
+"en": "Restart from Chapter 2"
+},
+{
+"ko": "새 회차가 자동 저장 칸을 덮어쓴다. 직접 저장한 칸은 그대로 남는다.",
+"en": "The new run overwrites the autosave. Slots you saved yourself stay as they are."
+},
+{
+"ko": "<color=#6B757F>장 선택  잠김</color>",
+"en": "<color=#6B757F>Chapter Select  Locked</color>"
+},
+{
+"ko": "장 선택  잠김",
+"en": "Chapter Select  Locked"
+},
+{
+"ko": "이 장을 시작하지 못했습니다.",
+"en": "Couldn't start this chapter."
+},
+{
+"ko": "첫 울림",
+"en": "The First Call"
+},
+{
+"ko": "첫 협상",
+"en": "The First Negotiation"
+},
+{
+"ko": "균열",
+"en": "Cracks"
+},
+{
+"ko": "마지막 번역",
+"en": "The Last Translation"
+},
+{
+"ko": "지나온 갈림길 {0} · 고른 길 {1}",
+"en": "Branches passed {0} · Paths taken {1}"
+},
+{
+"ko": "{0}장.",
+"en": "Chapter {0}."
+},
+{
+"ko": "처음부터. 모든 값이 0에서 시작한다.",
+"en": "From the beginning. Every value starts at 0."
+},
+{
+"ko": "이 장을 시작할 때  공명도 {0} · 신뢰 {1}",
+"en": "At the start of this chapter  Resonance {0} · Trust {1}"
+},
+{
+"ko": "아직 닿지 않았다",
+"en": "Not reached yet"
+},
+{
+"ko": "처음부터 시작",
+"en": "Start from the Beginning"
+},
+{
+"ko": "{0}장부터 다시 시작",
+"en": "Restart from Chapter {0}"
+},
+{
+"ko": "갈림길",
+"en": "Branch"
+},
+{
+"ko": "공명도 {0} · 신뢰 {1}",
+"en": "Resonance {0} · Trust {1}"
+},
+{
+"ko": "갈림길 {0} · 고른 길 {1}",
+"en": "Branches {0} · Taken {1}"
+},
+{
+"ko": "{0} 회차",
+"en": "run of {0}"
+},
+{
+"ko": "아직 지나온 갈림길이 없다.",
+"en": "No branches passed yet."
 }
 ]
 }

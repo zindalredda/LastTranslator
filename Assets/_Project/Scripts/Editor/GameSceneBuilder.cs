@@ -534,25 +534,28 @@ namespace LastTranslator.EditorTools
             var rec = Text("RecTag", title.transform, 20, Teal, TextAlignmentOptions.TopLeft);
             rec.text = "REC 001  ·  부표 기지  ·  수심 기록";
             rec.characterSpacing = 8;
-            Place(rec.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -290), new Vector2(900, 34), new Vector2(0, 1));
+            Place(rec.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -240), new Vector2(900, 34), new Vector2(0, 1));
             var gameTitle = Text("GameTitle", title.transform, 100, Paper, TextAlignmentOptions.TopLeft);
             gameTitle.font = _serif;
             gameTitle.text = "마지막 번역가";
             gameTitle.textWrappingMode = TextWrappingModes.NoWrap;
-            Place(gameTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(154, -336), new Vector2(1000, 130), new Vector2(0, 1));
+            Place(gameTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(154, -286), new Vector2(1000, 130), new Vector2(0, 1));
             var tagline = Text("Tagline", title.transform, 32, Gray, TextAlignmentOptions.TopLeft);
             tagline.font = _serif;
             tagline.text = "서로 완전히 이해하려면 나를 잃어야 하는가?";
-            Place(tagline.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -494), new Vector2(900, 100), new Vector2(0, 1)); // 영어는 두 줄로 접힌다
+            Place(tagline.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(160, -444), new Vector2(900, 100), new Vector2(0, 1)); // 영어는 두 줄로 접힌다 (메뉴 일곱 줄과 겹치지 않게 50 올림)
             // 글자 메뉴: 위끝이 위에서 630
-            var titleCol = VColumn("Buttons", title.transform, new Vector2(160, 150), 420, 8);
-            var tContinue = MakeTextItem("Continue", titleCol, "이어하기", 32, 56);
-            var tNew = MakeTextItem("NewGame", titleCol, "새로 시작", 32, 56);
-            var tLoad = MakeTextItem("Load", titleCol, "불러오기", 32, 56);
-            var tEndless = MakeTextItem("Endless", titleCol, "무한 해독", 32, 56); // 엔딩을 하나 보면 열린다
+            var titleCol = VColumn("Buttons", title.transform, new Vector2(160, 150), 420, 6);
+            // 일곱 줄이 부제(영어는 두 줄) 아래에 들어가도록 한 줄 48 (여섯 줄일 때는 56)
+            var tContinue = MakeTextItem("Continue", titleCol, "이어하기", 32, 48);
+            var tNew = MakeTextItem("NewGame", titleCol, "새로 시작", 32, 48);
+            var tLoad = MakeTextItem("Load", titleCol, "불러오기", 32, 48);
+            var tChapters = MakeTextItem("Chapters", titleCol, "장 선택", 32, 48); // 엔딩을 하나 보면 열린다
+            tChapters.GetComponentInChildren<TextMeshProUGUI>().richText = true;
+            var tEndless = MakeTextItem("Endless", titleCol, "무한 해독", 32, 48); // 엔딩을 하나 보면 열린다
             tEndless.GetComponentInChildren<TextMeshProUGUI>().richText = true;
-            var tSettings = MakeTextItem("Settings", titleCol, "설정", 32, 56);
-            var tQuit = MakeTextItem("Quit", titleCol, "끝내기", 32, 56);
+            var tSettings = MakeTextItem("Settings", titleCol, "설정", 32, 48);
+            var tQuit = MakeTextItem("Quit", titleCol, "끝내기", 32, 48);
             // 기록 묶음: 아래쪽에 가로 한 줄
             var extraRow = new GameObject("Records", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
             extraRow.SetParent(title.transform, false);
@@ -670,6 +673,71 @@ namespace LastTranslator.EditorTools
             Set(endingsView, "container", cards);
             Set(endingsView, "cardTemplate", card.rectTransform);
             Set(endingsView, "backButton", eBack);
+            var eBranches = MakeButton("Branches", endPanel.transform, "갈림길 보기", 26, 64);
+            Place((RectTransform)eBranches.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-560, 60), new Vector2(300, 64), new Vector2(0, 0));
+            var eBranchesFit = eBranches.gameObject.AddComponent<FitLabelWidth>();
+            Set(eBranchesFit, "label", eBranches.GetComponentInChildren<TextMeshProUGUI>());
+
+            // 장 선택 · 갈림길 흐름도 (Figma 10): 왼쪽 장 카드 / 오른쪽 그 장의 갈림길 / 아래 시작 버튼
+            var chPanel = Dim("ChaptersPanel", menuRoot);
+            var chHead = Text("Heading", chPanel.transform, 44, Paper, TextAlignmentOptions.TopLeft);
+            chHead.richText = true;
+            Place(chHead.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-790, -62), new Vector2(1580, 70), new Vector2(0, 1));
+            var chSub = Text("Sub", chPanel.transform, 22, Gray, TextAlignmentOptions.TopLeft);
+            chSub.text = "끝낸 장을 그 장 첫머리부터 다시 시작한다. 오른쪽은 그 장에서 지나온 갈림길과, 그 길 뒤에 본 엔딩.";
+            Place(chSub.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-790, -138), new Vector2(1580, 34), new Vector2(0, 1));
+            var chList = new GameObject("Chapters", typeof(RectTransform), typeof(VerticalLayoutGroup)).GetComponent<RectTransform>();
+            chList.SetParent(chPanel.transform, false);
+            Place(chList, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-790, -210), new Vector2(420, 656), new Vector2(0, 1));
+            Layout(chList.GetComponent<VerticalLayoutGroup>(), 14, TextAnchor.UpperLeft);
+            var chCard = MakeButton("ChapterTemplate", chList, "1장", 30, 120);
+            var chCardLabel = chCard.GetComponentInChildren<TextMeshProUGUI>();
+            chCardLabel.alignment = TextAlignmentOptions.MidlineLeft;
+            chCardLabel.richText = true;
+            chCardLabel.lineSpacing = -4;
+            Stretch(chCardLabel.rectTransform, new Vector2(30, 6), new Vector2(-16, -6));
+            var chDetail = Panel("Detail", chPanel.transform, new Color(PanelC.r, PanelC.g, PanelC.b, 0.85f));
+            Rough(chDetail);
+            Place(chDetail.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(-320, -210), new Vector2(1110, 656), new Vector2(0, 1));
+            var chTitle = Text("Title", chDetail.transform, 34, Paper, TextAlignmentOptions.TopLeft);
+            Place(chTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(36, -24), new Vector2(620, 48), new Vector2(0, 1));
+            var chLegend = Text("Legend", chDetail.transform, 18, Gray, TextAlignmentOptions.TopRight);
+            chLegend.richText = true;
+            chLegend.text = "<color=#3FD1C4>●</color> 고른 길    <color=#6B757F>○</color> 아직 안 고른 길    <color=#E8C15A>[A]</color> 그 길 뒤에 본 엔딩";
+            Place(chLegend.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-30, -34), new Vector2(560, 30), new Vector2(1, 1));
+            var chStart = Text("Start", chDetail.transform, 20, Gray, TextAlignmentOptions.TopLeft);
+            chStart.richText = true;
+            Place(chStart.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(36, -80), new Vector2(-72, 30), new Vector2(0, 1));
+            var chLine = Panel("Line", chDetail.transform, new Color(Teal.r, Teal.g, Teal.b, 0.3f));
+            chLine.raycastTarget = false;
+            Place(chLine.rectTransform, new Vector2(0, 0), new Vector2(0, 1), new Vector2(45, 24), new Vector2(2, -150), new Vector2(0, 0));
+            var chFlowFrame = ScrollList("Flow", chDetail.transform, out var chFlow);
+            Place(chFlowFrame, new Vector2(0, 0), new Vector2(1, 1), new Vector2(36, 20), new Vector2(-66, -146), new Vector2(0, 0));
+            var chFlowLayout = chFlow.gameObject.AddComponent<VerticalLayoutGroup>();
+            Layout(chFlowLayout, 22, TextAnchor.UpperLeft);
+            chFlowLayout.padding = new RectOffset(0, 8, 4, 8);
+            var chNode = Text("NodeTemplate", chFlow, 22, Paper, TextAlignmentOptions.TopLeft);
+            chNode.richText = true;
+            chNode.lineSpacing = 14;
+            var chGo = MakeButton("StartButton", chPanel.transform, "2장부터 다시 시작", 28, 72);
+            chGo.GetComponentInChildren<TextMeshProUGUI>().color = Gold;
+            Place((RectTransform)chGo.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(790, 102), new Vector2(420, 72), new Vector2(1, 0));
+            var chNote = Text("Note", chPanel.transform, 18, Gray, TextAlignmentOptions.MidlineRight);
+            chNote.text = "새 회차가 자동 저장 칸을 덮어쓴다. 직접 저장한 칸은 그대로 남는다.";
+            Place(chNote.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(340, 102), new Vector2(700, 72), new Vector2(1, 0));
+            var chBack = MakeButton("Back", chPanel.transform, "돌아가기 (Esc)", 26, 72);
+            Place((RectTransform)chBack.transform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-790, 102), new Vector2(300, 72), new Vector2(0, 0));
+            var chapterView = chPanel.gameObject.AddComponent<ChapterSelectView>();
+            Set(chapterView, "heading", chHead);
+            Set(chapterView, "chapterContainer", chList);
+            Set(chapterView, "chapterTemplate", chCard);
+            Set(chapterView, "detailTitle", chTitle);
+            Set(chapterView, "detailStart", chStart);
+            Set(chapterView, "flowContainer", chFlow);
+            Set(chapterView, "nodeTemplate", chNode);
+            Set(chapterView, "flowScroll", chFlowFrame.GetComponent<ScrollRect>());
+            Set(chapterView, "startButton", chGo);
+            Set(chapterView, "backButton", chBack);
 
             // 인물 기록: 두 줄 격자, 만난 순서대로
             var pplPanel = Dim("PeoplePanel", menuRoot);
@@ -903,6 +971,9 @@ namespace LastTranslator.EditorTools
             Set(menus, "titleArchive", tArchive);
             Set(menus, "titleCredits", tCredits);
             Set(menus, "titleEndless", tEndless);
+            Set(menus, "titleChapters", tChapters);
+            Set(menus, "endingsBranches", eBranches);
+            Set(menus, "chapters", chapterView);
             Set(menus, "archive", archiveView);
             Set(menus, "lexicon", lexiconView);
             Set(menus, "pausePanel", pause.gameObject);

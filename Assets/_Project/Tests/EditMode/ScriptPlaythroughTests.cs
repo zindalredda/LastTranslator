@@ -99,6 +99,86 @@ namespace LastTranslator.Tests
             Assert.IsEmpty(r.Problems, string.Join("\n", r.Problems));
         }
 
+        /// <summary>
+        /// 장 선택: 2~5장 첫머리(chN_start 첫 줄 직후 상태)에서 ChoosePathString으로 다시 시작해 엔딩까지 간다 (StoryRunner.BeginAtKnot과 같게).
+        /// 갈림길 흐름도: 고른 선택지의 targetPath가 방문 기록에 남는지도 본다 (MetaProgress.CreditEnding이 이것으로 판단).
+        /// </summary>
+        [Test]
+        public void ChapterStartsPlayToAnEnding()
+        {
+            var json = File.ReadAllText(JsonPath);
+            Ink.Runtime.Story Make()
+            {
+                var st = new Ink.Runtime.Story(json) { allowExternalFunctionFallbacks = true };
+                st.BindExternalFunction("in_game", () => true, true);
+                st.BindExternalFunction("replay", () => false, true);
+                st.BindExternalFunction("seen_ending", (string id) => false, true);
+                return st;
+            }
+            var rng = new System.Random(11);
+            var starts = new Dictionary<int, string>();
+            for (int run = 0; run < 20 && starts.Count < 4; run++)
+            {
+                var story = Make();
+                PlayOut(story, rng, (st, chapter) => { if (chapter >= 2 && !starts.ContainsKey(chapter)) starts[chapter] = st.state.ToJson(); });
+            }
+            Assert.AreEqual(4, starts.Count, "2~5장 첫머리에 모두 닿지 못함");
+            foreach (var kv in starts)
+                for (int run = 0; run < 15; run++)
+                {
+                    var story = Make();
+                    story.state.LoadJson(kv.Value);
+                    story.ChoosePathString($"ch{kv.Key}_start");
+                    string ending = PlayOut(story, rng, null);
+                    Assert.IsNotNull(ending, $"{kv.Key}장 첫머리에서 다시 시작했는데 엔딩에 닿지 못함");
+                }
+        }
+
+        /// <summary>무작위로 끝까지 돈다. onChapterStart는 장 첫머리 첫 줄 직후에 부른다. 고른 선택지가 방문 기록에 남는지 확인한다.</summary>
+        static string PlayOut(Ink.Runtime.Story story, System.Random rng, Action<Ink.Runtime.Story, int> onChapterStart)
+        {
+            string ending = null, knot = "";
+            var taken = new List<string>();
+            for (int steps = 0; steps < 5000; steps++)
+            {
+                while (story.canContinue)
+                {
+                    story.Continue();
+                    if (onChapterStart != null && story.state.callstackDepth == 1)
+                    {
+                        string path = story.state.currentPathString;
+                        if (string.IsNullOrEmpty(path) && story.currentChoices.Count > 0) path = story.currentChoices[0].sourcePath;
+                        if (!string.IsNullOrEmpty(path) && char.IsLetter(path[0]))
+                        {
+                            int dot = path.IndexOf('.');
+                            string k = dot < 0 ? path : path.Substring(0, dot);
+                            int chapter = Convert.ToInt32(story.variablesState["chapter"]);
+                            if (k != knot && k == $"ch{chapter}_start") onChapterStart(story, chapter);
+                            knot = k;
+                        }
+                    }
+                    foreach (var tag in story.currentTags)
+                    {
+                        int colon = tag.IndexOf(':');
+                        if (colon < 0) continue;
+                        string key = tag.Substring(0, colon).Trim(), value = tag.Substring(colon + 1).Trim();
+                        if (key == "ending") ending = value;
+                        else if (key == "puzzle") story.variablesState["puzzle_result"] = PuzzleResult(value, rng);
+                        else if (key == "input") story.variablesState["input_text"] = rng.Next(2) == 0 ? "지안" : "";
+                    }
+                }
+                if (story.currentChoices.Count == 0) break;
+                var choice = story.currentChoices[rng.Next(story.currentChoices.Count)];
+                string target = choice.targetPath.componentsString;
+                story.ChooseChoiceIndex(choice.index);
+                taken.Add(target);
+            }
+            // 방문 기록은 그 자리를 실제로 지날 때 오른다: 끝까지 간 뒤에 본다
+            foreach (var t in taken)
+                Assert.Greater(story.state.VisitCountAtPathString(t), 0, $"고른 선택지가 방문 기록에 없음: {t}");
+            return ending;
+        }
+
         [Test]
         public void AllFiveEndingsAreReachable()
         {

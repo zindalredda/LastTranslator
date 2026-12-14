@@ -134,12 +134,16 @@ namespace LastTranslator.Story
                 }
                 else if (text.Length == 0) Advance(); // 태그만 있는 줄은 건너뜀
                 else if (!Story.canContinue && Story.currentChoices.Count > 0)
+                {
+                    SeeBranch();
                     ChoicesShown?.Invoke(Story.currentChoices); // 선택지 직전 대사와 함께 바로 띄움
+                }
                 return;
             }
 
             if (Story.currentChoices.Count > 0)
             {
+                SeeBranch();
                 ChoicesShown?.Invoke(Story.currentChoices);
                 return;
             }
@@ -210,7 +214,44 @@ namespace LastTranslator.Story
             if (knot == Knot) return;
             Knot = knot;
             KnotCheckpoint = Story.state.ToJson();
+            // 장 첫머리: 장 선택이 여기부터 새 회차를 시작할 수 있게 남긴다 (~ chapter = N 은 첫 줄 앞에서 이미 돌았다)
+            if (knot == $"ch{Chapter}_start")
+                MetaProgress.RecordChapterStart(Chapter, knot, KnotCheckpoint, ScriptHash, Variables.State);
         }
+
+        // ── 갈림길 기록 (장 선택 화면의 흐름도) ─────────────────
+
+        List<string> _knotOrder;
+
+        /// <summary>대본 안 장면(knot)의 차례. 흐름도에서 갈림길을 대본 순서대로 늘어놓을 때 쓴다.</summary>
+        int KnotIndex(string knot)
+        {
+            if (_knotOrder == null)
+            {
+                _knotOrder = new List<string>();
+                foreach (var name in Story.mainContentContainer.namedContent.Keys) _knotOrder.Add(name);
+            }
+            int i = _knotOrder.IndexOf(knot);
+            return i < 0 ? 999 : i;
+        }
+
+        /// <summary>지금 선택지 묶음을 갈림길로 남긴다. 테스트용(Inky 전용) 선택지는 게임에 나오지 않으니 남지 않는다.</summary>
+        void SeeBranch()
+        {
+            var list = Story.currentChoices;
+            if (list.Count < 2) return;
+            string src = list[0].sourcePath ?? "";
+            int cut = src.LastIndexOf('.');
+            string id = cut > 0 ? src.Substring(0, cut) : src;
+            int dot = id.IndexOf('.');
+            string knot = dot < 0 ? id : id.Substring(0, dot);
+            var options = new List<(string, string)>();
+            foreach (var c in list) options.Add((c.targetPath?.componentsString ?? "", (c.text ?? "").Trim()));
+            MetaProgress.SeeBranch(id, Chapter, KnotIndex(knot), LastLine, options);
+        }
+
+        /// <summary>이 회차에서 그 선택지를 골랐는가 (Ink 방문 기록).</summary>
+        bool Visited(string path) => !string.IsNullOrEmpty(path) && Story.state.VisitCountAtPathString(path) > 0;
 
         static string Hash(string s)
         {
@@ -225,6 +266,9 @@ namespace LastTranslator.Story
 
         public void Choose(int index)
         {
+            var list = Story.currentChoices;
+            if (index >= 0 && index < list.Count && list.Count >= 2)
+                MetaProgress.TakeBranch(list[index].targetPath?.componentsString ?? "");
             Story.ChooseChoiceIndex(index);
             Advance();
         }
@@ -278,7 +322,11 @@ namespace LastTranslator.Story
                 case "title": TitleRequested?.Invoke(value); break;
                 case "puzzle": puzzleId = value; break;
                 case "input": inputId = value; break;
-                case "ending": MetaProgress.RecordEnding(value); MetaProgress.RecordRun(value, Variables.State); break;
+                case "ending":
+                    MetaProgress.RecordEnding(value);
+                    MetaProgress.RecordRun(value, Variables.State);
+                    MetaProgress.CreditEnding(value, Visited);
+                    break;
                 case "meet": People.Meet(value); break;
             }
         }

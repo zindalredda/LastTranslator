@@ -115,6 +115,31 @@ namespace LastTranslator.Game
             runner.BeginNew();
         }
 
+        /// <summary>장 선택: 가장 최근 회차가 그 장에 들어선 순간부터 새 회차로 시작한다. 1장은 새 게임과 같다.</summary>
+        public bool StartChapter(int chapter)
+        {
+            if (chapter <= 1)
+            {
+                NewGame();
+                return true;
+            }
+            var start = MetaProgress.ChapterStartOf(chapter);
+            if (start == null) return false;
+            ResetView();
+            if (sound != null) sound.BeginStory();
+            try
+            {
+                runner.BeginAtKnot(start.state, start.knot, start.state, "black");
+                InGame = true;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning($"[GameController] {chapter}장 첫머리에서 시작하지 못했습니다: {e.Message}");
+                InGame = false;
+            }
+            return InGame;
+        }
+
         public bool LoadGame(int slot)
         {
             ResetView();

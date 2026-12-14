@@ -32,6 +32,8 @@ namespace LastTranslator.Game
         [SerializeField] Button titleArchive;  // 설정 자료집 (100% 클리어 뒤)
         [SerializeField] Button titleCredits;  // 만든 이와 라이선스 (언제나)
         [SerializeField] Button titleEndless;  // 무한 해독 (엔딩을 하나라도 본 뒤)
+        [SerializeField] Button titleChapters; // 장 선택 · 갈림길 (엔딩을 하나라도 본 뒤)
+        [SerializeField] Button endingsBranches; // 엔딩 기록 화면의 "갈림길 보기"
         [SerializeField] TMP_Text titleNote;   // 회차 기록 한 줄
 
         [Header("일시정지")]
@@ -54,6 +56,7 @@ namespace LastTranslator.Game
         [SerializeField] PeopleView people;
         [SerializeField] ArchiveView archive;
         [SerializeField] BacklogView backlog;
+        [SerializeField] ChapterSelectView chapters;
         [SerializeField] TMP_Text toast;
 
         Coroutine _toast;
@@ -64,7 +67,8 @@ namespace LastTranslator.Game
         /// <summary>메뉴 화면이 하나라도 열려 있으면 이야기 진행 입력을 막는다.</summary>
         public bool IsOpen => titlePanel.activeSelf || pausePanel.activeSelf || slots.IsOpen || settings.IsOpen
                               || endings.IsOpen || lexicon.IsOpen || (people != null && people.IsOpen)
-                              || (archive != null && archive.IsOpen) || (backlog != null && backlog.IsOpen);
+                              || (archive != null && archive.IsOpen) || (backlog != null && backlog.IsOpen)
+                              || (chapters != null && chapters.IsOpen);
 
         void Awake()
         {
@@ -84,6 +88,8 @@ namespace LastTranslator.Game
             if (titleArchive != null) titleArchive.onClick.AddListener(OpenArchive);
             if (titleCredits != null) titleCredits.onClick.AddListener(OpenCredits);
             if (titleEndless != null) titleEndless.onClick.AddListener(OpenEndless);
+            if (titleChapters != null) titleChapters.onClick.AddListener(() => OpenChapters(ShowTitle));
+            if (endingsBranches != null) endingsBranches.onClick.AddListener(() => OpenChapters(() => { HideAll(); endings.Show(ShowTitle); }));
 
             pauseResume.onClick.AddListener(Resume);
             if (hudMenuButton != null) hudMenuButton.onClick.AddListener(() => { if (!IsOpen && game.InGame) ShowPause(); });
@@ -125,6 +131,7 @@ namespace LastTranslator.Game
             if (!kb.escapeKey.wasPressedThisFrame) return;
 
             if (settings.IsOpen) settings.Back();
+            else if (chapters != null && chapters.IsOpen) chapters.Back();
             else if (endings.IsOpen) endings.Back();
             else if (people != null && people.IsOpen) people.Back();
             else if (archive != null && archive.IsOpen) archive.Back();
@@ -218,6 +225,16 @@ namespace LastTranslator.Game
                         : "무한 해독";
                 }
             }
+            if (titleChapters != null)
+            {
+                var label = titleChapters.GetComponentInChildren<TMP_Text>();
+                if (label != null)
+                {
+                    label.richText = true;
+                    label.text = MetaProgress.ChapterSelectUnlocked ? "장 선택" : "<color=#6B757F>장 선택  잠김</color>";
+                }
+            }
+            if (endingsBranches != null) endingsBranches.gameObject.SetActive(MetaProgress.ChapterSelectUnlocked);
             if (MetaProgress.TakeArchiveAnnouncement())
                 Toast("모든 엔딩을 보았습니다. 설정 자료집이 열렸습니다.");
         }
@@ -255,6 +272,7 @@ namespace LastTranslator.Game
             if (people != null) people.Hide();
             if (archive != null) archive.Hide();
             if (backlog != null) backlog.Hide();
+            if (chapters != null) chapters.Hide();
         }
 
         void OpenArchive()
@@ -283,6 +301,26 @@ namespace LastTranslator.Game
             }
             HideAll();
             game.StartEndless();
+        }
+
+        /// <summary>장 선택 · 갈림길. 고른 장의 첫머리부터 새 회차를 시작한다.</summary>
+        void OpenChapters(System.Action back)
+        {
+            if (chapters == null) return;
+            if (!MetaProgress.ChapterSelectUnlocked)
+            {
+                Toast("엔딩을 하나 보면 열립니다.");
+                return;
+            }
+            HideAll();
+            chapters.Show(back, chapter =>
+            {
+                HideAll();
+                Time.timeScale = 1f;
+                if (game.StartChapter(chapter)) return;
+                ShowTitle();
+                Toast("이 장을 시작하지 못했습니다.");
+            });
         }
 
         void OpenSlots(SlotListView.Mode mode, System.Action back)
